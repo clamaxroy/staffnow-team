@@ -146,6 +146,9 @@ textarea.in{min-height:130px;resize:vertical}
 .self-hero .sub{color:#cbd5e1}
 .big-name{font-size:22px;font-weight:800;margin:6px 0 2px}
 
+.busy-ov{position:fixed;inset:0;z-index:90;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;animation:fade .12s}
+.busy-box{background:#0f172a;color:#fff;border-radius:18px;padding:22px 26px;display:flex;flex-direction:column;align-items:center;gap:12px;font-weight:600;font-size:14px;box-shadow:0 10px 30px rgba(0,0,0,.35);min-width:170px}
+.busy-box .spin{width:44px;height:44px;border-width:4px;border-color:rgba(255,255,255,.25);border-top-color:var(--accent);margin:0}
 .toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-weight:600;font-size:14px;z-index:80;box-shadow:0 8px 24px rgba(0,0,0,.25);max-width:90vw;text-align:center;animation:up .2s}
 .toast.err{background:var(--danger)}
 .loading{padding:60px 0;text-align:center;color:var(--muted)}
@@ -162,6 +165,7 @@ textarea.in{min-height:130px;resize:vertical}
 </header>
 <main id="app"><div class="loading"><div class="spin"></div>Caricamento…</div></main>
 <div id="modalRoot"></div>
+<div id="busy" class="busy-ov hidden"><div class="busy-box"><div class="spin"></div><span id="busyTxt">Caricamento…</span></div></div>
 
 <script>
 /* ============================================================
@@ -201,6 +205,11 @@ function toast(msg, err){
   const t=document.createElement('div'); t.className='toast'+(err?' err':''); t.textContent=msg;
   document.body.appendChild(t); setTimeout(()=>t.remove(), 2600);
 }
+let busyN = 0;
+function showBusy(txt){ busyN++; $('#busyTxt').textContent = txt || 'Caricamento…'; $('#busy').classList.remove('hidden'); }
+function hideBusy(){ busyN = Math.max(0, busyN-1); if(!busyN) $('#busy').classList.add('hidden'); }
+const BUSY_TXT = { listEvents:'Carico gli eventi…', getEvent:'Carico l\'evento…', saveEvent:'Salvo l\'evento…', deleteEvent:'Elimino l\'evento…',
+  addStaff:'Aggiungo lo staff…', updateStaff:'Salvo…', deleteStaff:'Rimuovo…', checkin:'Registro il check-in…', checkout:'Registro il check-out…' };
 function sync(state, txt){
   $('#dot').className = 'dot' + (state==='busy'?' busy':state==='err'?' err':'');
   $('#syncTxt').textContent = txt || (state==='busy'?'salvataggio…':state==='err'?'errore':'aggiornato '+hhmm(new Date().toISOString()));
@@ -241,9 +250,10 @@ function summary(e, staff, today){
 }
 
 /* ---------------- API ---------------- */
-async function api(action, data={}){
+async function api(action, data={}, opt={}){
   const write = !['listEvents','getEvent'].includes(action);
   if(write) sync('busy');
+  if(!opt.silent) showBusy(BUSY_TXT[action]);
   try{
     let res;
     if(!API_URL) res = await Local.call(action, data);
@@ -253,6 +263,7 @@ async function api(action, data={}){
     }
     sync('ok'); return res;
   }catch(e){ sync('err'); throw e; }
+  finally{ if(!opt.silent) hideBusy(); }
 }
 
 /* ---------------- stato e routing ---------------- */
@@ -272,7 +283,7 @@ document.addEventListener('visibilitychange', ()=>{ if(!document.hidden && S.ev 
 function startPolling(){ clearInterval(S.timer); S.timer = setInterval(()=>{ if(!document.hidden && !$('#modalRoot').children.length) refresh(true); }, REFRESH_MS); }
 async function refresh(silent){
   if(!S.ev) return;
-  try{ setData(await api('getEvent', {id:S.ev.id})); render(); }
+  try{ setData(await api('getEvent', {id:S.ev.id}, {silent})); render(); }
   catch(e){ if(!silent) toast(e.message, true); }
 }
 function setData(d){ S.ev = d.event; S.staff = d.staff || []; }
@@ -606,7 +617,11 @@ function checkFlow(id, what){
     </div>
     <div class="mbtns"><button class="btn ghost" onclick="closeModal()">Annulla</button></div>`);
 }
-function getGeo(){
+async function getGeo(){
+  showBusy('Rilevo la posizione…');
+  try{ return await getGeoRaw(); } finally{ hideBusy(); }
+}
+function getGeoRaw(){
   return new Promise(res=>{
     if(!navigator.geolocation) return res('');
     navigator.geolocation.getCurrentPosition(
