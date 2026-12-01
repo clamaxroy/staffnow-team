@@ -63,6 +63,7 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:.7px;color:var(--muted
 .pill{font-size:12px;font-weight:600;padding:3px 9px;border-radius:99px;background:var(--idle-bg);color:var(--muted)}
 .pill.live{background:var(--accent-2);color:var(--accent)}
 .pill.ok{background:var(--ok-bg);color:var(--ok)}
+.pill.acc{background:#ede9fe;color:#6d28d9}
 .empty{text-align:center;color:var(--muted);padding:40px 16px}
 .empty .big{font-size:40px}
 
@@ -193,6 +194,7 @@ function daysBetween(a,b){
   for(let i=0; d<=end && i<92; i++){ out.push(isoDay(d)); d.setDate(d.getDate()+1); }
   return out;
 }
+const lastAccount = () => { try{ return localStorage.getItem('snt_account')||''; }catch(e){ return ''; } };
 const MODES = { location:'📍 In location', remoto:'🏠 Da remoto', self:'📱 Self check-in' };
 
 function toast(msg, err){
@@ -296,6 +298,7 @@ function renderHome(){
       <div class="m">${fmtRange(e.dal, e.al)}${e.inizio?` · ${esc(e.inizio)}–${esc(e.fine||'')}`:''}${e.luogo?` · ${esc(e.luogo)}`:''}</div>
       <div class="pills">
         ${isLive?'<span class="pill live">● In corso</span>':''}
+        ${e.account?`<span class="pill acc">👤 ${esc(e.account)}</span>`:''}
         <span class="pill">${e.totStaff} turni staff</span>
         ${isLive && e.oggiTot?`<span class="pill ok">Oggi ${e.oggiIn}/${e.oggiTot} presenti</span>`:''}
       </div>
@@ -355,6 +358,7 @@ function renderEvent(){
       <div class="grow">
         <h1>${esc(ev.titolo)}</h1>
         <div class="sub">${fmtRange(ev.dal, ev.al)}${ev.inizio?` · ${esc(ev.inizio)}–${esc(ev.fine||'')}`:''}${ev.luogo?` · 📍 ${esc(ev.luogo)}`:''}</div>
+        ${ev.account?`<div class="pills" style="margin-top:6px"><span class="pill acc">👤 ${esc(ev.account)}</span></div>`:''}
         ${ev.note?`<div class="sub" style="margin-top:4px">${esc(ev.note)}</div>`:''}
       </div>
       <button class="icon-btn" onclick="eventMenu()" title="Opzioni">⋯</button>
@@ -417,6 +421,7 @@ function eventForm(ev){
   modal(`
     <h3>${ev?'Modifica evento':'Nuovo evento'}</h3>
     <div class="sub">Bastano titolo e date: lo staff lo aggiungi dopo.</div>
+    <label>Account *</label><input class="in" id="f_ac" value="${esc(e.account ?? lastAccount())}" placeholder="Chi crea l'evento, es. Luana" autocomplete="off">
     <label>Titolo *</label><input class="in" id="f_t" value="${esc(e.titolo||'')}" placeholder="Es. Fiera del Levante – Stand Rossi">
     <label>Location</label><input class="in" id="f_l" value="${esc(e.luogo||'')}" placeholder="Es. Bari, Padiglione 7">
     <div class="grid2">
@@ -430,12 +435,14 @@ function eventForm(ev){
     <div class="hint">Gli orari sono quelli proposti quando aggiungi lo staff; ogni turno può averne di diversi.</div>
     <label>Note</label><input class="in" id="f_n" value="${esc(e.note||'')}" placeholder="Referente, dress code…">
     <div class="mbtns"><button class="btn ghost" onclick="closeModal()">Annulla</button><button class="btn primary" id="f_ok" onclick="saveEvent('${ev?ev.id:''}')">${ev?'Salva':'Crea evento'}</button></div>`);
-  setTimeout(()=>$('#f_t').focus(), 50);
+  setTimeout(()=>($('#f_ac').value?$('#f_t'):$('#f_ac')).focus(), 50);
   $('#f_d').addEventListener('change', ()=>{ if(!$('#f_a').value || $('#f_a').value < $('#f_d').value) $('#f_a').value = $('#f_d').value; });
 }
 async function saveEvent(id){
-  const ev = { id: id || uid(), titolo:$('#f_t').value.trim(), luogo:$('#f_l').value.trim(), dal:$('#f_d').value, al:$('#f_a').value||$('#f_d').value, inizio:$('#f_i').value, fine:$('#f_f').value, note:$('#f_n').value.trim() };
+  const ev = { id: id || uid(), account:$('#f_ac').value.trim(), titolo:$('#f_t').value.trim(), luogo:$('#f_l').value.trim(), dal:$('#f_d').value, al:$('#f_a').value||$('#f_d').value, inizio:$('#f_i').value, fine:$('#f_f').value, note:$('#f_n').value.trim() };
+  if(!ev.account) return toast('Inserisci il nome Account', true);
   if(!ev.titolo) return toast('Inserisci il titolo', true);
+  try{ localStorage.setItem('snt_account', ev.account); }catch(e){}
   if(!ev.dal) return toast('Inserisci la data di inizio', true);
   if(ev.al < ev.dal) return toast('La data di fine è prima di quella di inizio', true);
   if(daysBetween(ev.dal, ev.al).length > 90) return toast('Massimo 90 giorni per evento', true);
