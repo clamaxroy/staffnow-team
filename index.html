@@ -25,6 +25,8 @@ a{color:inherit}
 
 /* header */
 header{position:sticky;top:0;z-index:20;background:var(--brand);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;align-items:center;gap:10px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:#fff}
+.wy-logo{height:34px;width:34px;object-fit:contain;padding-right:10px;border-right:1px solid rgba(255,255,255,.25);box-sizing:content-box}
 .logo{font-weight:500;font-size:19px;letter-spacing:-.3px;text-decoration:none;color:#fff}
 .logo b{font-weight:800;color:var(--accent)}
 .logo small{font-size:11px;font-weight:600;opacity:.6;margin-left:6px;letter-spacing:.5px;text-transform:uppercase}
@@ -33,7 +35,9 @@ header{position:sticky;top:0;z-index:20;background:var(--brand);color:#fff;paddi
 .dot.busy{background:#facc15}.dot.err{background:#ef4444}
 .demo{background:#facc15;color:#422006;font-size:12px;text-align:center;padding:6px 12px;font-weight:600}
 
-main{max-width:880px;margin:0 auto;padding:16px 14px 110px}
+main{max-width:880px;margin:0 auto;padding:16px 14px 24px}
+.foot{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px calc(100px + env(safe-area-inset-bottom))}
+.foot b{color:var(--ink)}
 h1{font-size:22px;margin:4px 0 2px;letter-spacing:-.4px}
 h2{font-size:13px;text-transform:uppercase;letter-spacing:.7px;color:var(--muted);margin:22px 2px 8px;font-weight:700}
 .sub{color:var(--muted);font-size:14px}
@@ -160,10 +164,11 @@ textarea.in{min-height:130px;resize:vertical}
 <body>
 <div id="demoBar" class="demo hidden">Modalità prova: i dati restano solo su questo dispositivo. Inserisci l'URL di Apps Script per condividerli.</div>
 <header>
-  <a class="logo" href="#/">Staff<b>NOW</b><small>Team</small></a>
+  <a class="brand" href="#/"><img src="logo.png" alt="With You Agency" class="wy-logo" onerror="this.style.display='none'"><span class="logo">Staff<b>NOW</b><small>Team</small></span></a>
   <div class="sync"><i class="dot" id="dot"></i><span id="syncTxt">pronto</span></div>
 </header>
 <main id="app"><div class="loading"><div class="spin"></div>Caricamento…</div></main>
+<footer class="foot">Staff<b>NOW</b> by With You Agency</footer>
 <div id="modalRoot"></div>
 <div id="busy" class="busy-ov hidden"><div class="busy-box"><div class="spin"></div><span id="busyTxt">Caricamento…</span></div></div>
 
