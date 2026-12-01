@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f172a">
+<meta name="robots" content="noindex, nofollow">
+<title>StaffNOW Team · With You</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+:root{
+  --bg:#f4f5f8; --card:#fff; --ink:#0f172a; --muted:#64748b; --line:#e5e7eb;
+  --brand:#0f172a; --accent:#ff4d6d; --accent-2:#ffe4ea;
+  --ok:#16a34a; --ok-bg:#dcfce7; --warn:#d97706; --warn-bg:#fef3c7;
+  --out:#2563eb; --out-bg:#dbeafe; --idle-bg:#f1f5f9; --danger:#dc2626;
+  --r:14px; --sh:0 1px 2px rgba(15,23,42,.06),0 4px 14px rgba(15,23,42,.05);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,-apple-system,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:inherit}
+.hidden{display:none!important}
+
+/* header */
+header{position:sticky;top:0;z-index:20;background:var(--brand);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;align-items:center;gap:10px}
+.logo{font-weight:500;font-size:19px;letter-spacing:-.3px;text-decoration:none;color:#fff}
+.logo b{font-weight:800;color:var(--accent)}
+.logo small{font-size:11px;font-weight:600;opacity:.6;margin-left:6px;letter-spacing:.5px;text-transform:uppercase}
+.sync{margin-left:auto;font-size:12px;opacity:.75;display:flex;align-items:center;gap:6px}
+.dot{width:8px;height:8px;border-radius:50%;background:#22c55e}
+.dot.busy{background:#facc15}.dot.err{background:#ef4444}
+.demo{background:#facc15;color:#422006;font-size:12px;text-align:center;padding:6px 12px;font-weight:600}
+
+main{max-width:880px;margin:0 auto;padding:16px 14px 110px}
+h1{font-size:22px;margin:4px 0 2px;letter-spacing:-.4px}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.7px;color:var(--muted);margin:22px 2px 8px;font-weight:700}
+.sub{color:var(--muted);font-size:14px}
+
+/* buttons */
+.btn{border:0;border-radius:11px;padding:11px 16px;font-weight:600;cursor:pointer;background:var(--idle-bg);display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:var(--accent);color:#fff}
+.btn.dark{background:var(--ink);color:#fff}
+.btn.ok{background:var(--ok);color:#fff}
+.btn.out{background:var(--out);color:#fff}
+.btn.ghost{background:transparent;border:1px solid var(--line)}
+.btn.danger{background:#fee2e2;color:var(--danger)}
+.btn.sm{padding:7px 11px;font-size:13px;border-radius:9px}
+.btn.block{width:100%}
+.btn[disabled]{opacity:.5;pointer-events:none}
+.icon-btn{border:0;background:transparent;width:36px;height:36px;border-radius:9px;cursor:pointer;font-size:18px;color:var(--muted)}
+.icon-btn:hover{background:var(--idle-bg)}
+
+/* cards */
+.card{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:14px 16px}
+.ev-card{display:block;text-decoration:none;margin-bottom:10px;border-left:4px solid var(--line)}
+.ev-card.live{border-left-color:var(--accent)}
+.ev-card .t{font-weight:700;font-size:16px}
+.ev-card .m{color:var(--muted);font-size:13px;margin-top:2px}
+.pills{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.pill{font-size:12px;font-weight:600;padding:3px 9px;border-radius:99px;background:var(--idle-bg);color:var(--muted)}
+.pill.live{background:var(--accent-2);color:var(--accent)}
+.pill.ok{background:var(--ok-bg);color:var(--ok)}
+.empty{text-align:center;color:var(--muted);padding:40px 16px}
+.empty .big{font-size:40px}
+
+/* event page */
+.ev-head{display:flex;align-items:flex-start;gap:8px}
+.ev-head .grow{flex:1;min-width:0}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 4px}
+.days{display:flex;gap:8px;overflow-x:auto;padding:12px 2px 4px;scrollbar-width:none}
+.days::-webkit-scrollbar{display:none}
+.day{flex:0 0 auto;border:1px solid var(--line);background:#fff;border-radius:12px;padding:8px 12px;text-align:center;cursor:pointer;min-width:74px}
+.day .d1{font-size:11px;text-transform:uppercase;color:var(--muted);font-weight:700}
+.day .d2{font-weight:700;font-size:15px}
+.day .d3{font-size:11px;color:var(--muted)}
+.day.sel{background:var(--ink);color:#fff;border-color:var(--ink)}
+.day.sel .d1,.day.sel .d3{color:#cbd5e1}
+.day.today:not(.sel){border-color:var(--accent)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}
+.stat{background:#fff;border-radius:12px;padding:10px;text-align:center;box-shadow:var(--sh)}
+.stat b{display:block;font-size:22px;line-height:1.1}
+.stat span{font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.4px}
+.stat.ok b{color:var(--ok)}.stat.warn b{color:var(--warn)}.stat.out b{color:var(--out)}
+.bar{height:6px;background:var(--line);border-radius:99px;overflow:hidden;margin:-2px 0 10px}
+.bar i{display:block;height:100%;background:var(--ok);transition:width .3s}
+.toolbar{display:flex;gap:8px;margin:8px 0 4px}
+.search{flex:1;border:1px solid var(--line);background:#fff;border-radius:11px;padding:10px 12px;min-width:0}
+.seg{display:flex;background:var(--idle-bg);border-radius:10px;padding:3px;gap:2px;margin:8px 0}
+.seg button{flex:1;border:0;background:transparent;padding:6px;border-radius:8px;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer}
+.seg button.on{background:#fff;color:var(--ink);box-shadow:var(--sh)}
+
+.shift{margin-top:14px}
+.shift-h{display:flex;align-items:center;gap:8px;margin:0 2px 6px;font-weight:700;font-size:14px}
+.shift-h .cnt{color:var(--muted);font-weight:600;font-size:12px}
+.list{background:#fff;border-radius:var(--r);box-shadow:var(--sh);overflow:hidden}
+.row{display:flex;align-items:center;gap:10px;padding:11px 12px;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.av{width:38px;height:38px;border-radius:50%;background:var(--idle-bg);display:grid;place-items:center;font-weight:700;font-size:13px;color:var(--muted);flex:0 0 auto}
+.av.ok{background:var(--ok-bg);color:var(--ok)}.av.out{background:var(--out-bg);color:var(--out)}.av.warn{background:var(--warn-bg);color:var(--warn)}
+.who{flex:1;min-width:0}
+.who .n{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who .s{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.badge{font-size:11px;font-weight:700;padding:2px 7px;border-radius:6px;margin-right:4px}
+.badge.ok{background:var(--ok-bg);color:var(--ok)}.badge.out{background:var(--out-bg);color:var(--out)}.badge.warn{background:var(--warn-bg);color:var(--warn)}.badge.idle{background:var(--idle-bg);color:var(--muted)}
+.row .btn{flex:0 0 auto}
+
+/* fab */
+.fab{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:15;box-shadow:0 8px 24px rgba(255,77,109,.4);border-radius:99px;padding:14px 20px;font-size:15px}
+
+/* modal */
+.ov{position:fixed;inset:0;background:rgba(15,23,42,.5);z-index:50;display:flex;align-items:flex-end;justify-content:center;animation:fade .15s}
+.sheet{background:#fff;width:100%;max-width:520px;border-radius:20px 20px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto;animation:up .2s ease-out}
+@media(min-width:600px){.ov{align-items:center}.sheet{border-radius:20px}}
+@keyframes fade{from{opacity:0}}@keyframes up{from{transform:translateY(30px);opacity:.5}}
+.sheet h3{margin:0 0 4px;font-size:18px}
+.sheet .sub{margin-bottom:14px}
+label{display:block;font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin:12px 0 5px}
+.in{width:100%;border:1px solid var(--line);border-radius:10px;padding:11px 12px;background:#fff}
+.in:focus{outline:2px solid var(--accent);outline-offset:-1px;border-color:transparent}
+textarea.in{min-height:130px;resize:vertical}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hint{font-size:12px;color:var(--muted);margin-top:4px}
+.mbtns{display:flex;gap:8px;margin-top:18px}
+.mbtns .btn{flex:1}
+.choice{display:grid;gap:10px;margin-top:6px}
+.choice button{border:1px solid var(--line);background:#fff;border-radius:14px;padding:14px;text-align:left;cursor:pointer;display:flex;gap:12px;align-items:center}
+.choice button:active{background:var(--idle-bg)}
+.choice .ic{font-size:26px}
+.choice b{display:block}
+.choice span{font-size:13px;color:var(--muted)}
+.menu{display:grid;gap:6px}
+.menu button{border:0;background:var(--idle-bg);border-radius:11px;padding:13px;text-align:left;font-weight:600;cursor:pointer}
+.menu button.danger{color:var(--danger);background:#fee2e2}
+.qr{display:grid;place-items:center;padding:14px;background:#fff;border:1px solid var(--line);border-radius:14px;margin:8px 0}
+.link-box{font-size:12px;background:var(--idle-bg);border-radius:9px;padding:8px 10px;word-break:break-all}
+.detail{font-size:14px;margin:6px 0}
+.detail b{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;display:inline-block;width:92px}
+
+/* self checkin */
+.self-hero{background:var(--ink);color:#fff;border-radius:var(--r);padding:18px;margin-bottom:12px}
+.self-hero h1{color:#fff}
+.self-hero .sub{color:#cbd5e1}
+.big-name{font-size:22px;font-weight:800;margin:6px 0 2px}
+
+.toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-weight:600;font-size:14px;z-index:80;box-shadow:0 8px 24px rgba(0,0,0,.25);max-width:90vw;text-align:center;animation:up .2s}
+.toast.err{background:var(--danger)}
+.loading{padding:60px 0;text-align:center;color:var(--muted)}
+.spin{width:28px;height:28px;border:3px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:sp 0.8s linear infinite;margin:0 auto 10px}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media(max-width:420px){.stat b{font-size:19px}.stat span{font-size:10px}}
+</style>
+</head>
+<body>
+<div id="demoBar" class="demo hidden">Modalità prova: i dati restano solo su questo dispositivo. Inserisci l'URL di Apps Script per condividerli.</div>
+<header>
+  <a class="logo" href="#/">Staff<b>NOW</b><small>Team</small></a>
+  <div class="sync"><i class="dot" id="dot"></i><span id="syncTxt">pronto</span></div>
+</header>
+<main id="app"><div class="loading"><div class="spin"></div>Caricamento…</div></main>
+<div id="modalRoot"></div>
+
+<script>
+/* ============================================================
+   CONFIGURAZIONE
+   Incolla qui l'URL della Web App di Google Apps Script (termina con /exec).
+   Lasciato vuoto, l'app funziona in "modalità prova" con i dati salvati
+   solo nel browser.
+   ============================================================ */
+const API_URL = 'https://script.google.com/macros/s/AKfycbxDmxYnZDRq4piNMVA0rFkWWZuqQ-oAiRG87BugPzaT1PB3i1STAUY_iGOZhee3uk2ngQ/exec';
+const REFRESH_MS = 20000;   // aggiornamento automatico nelle pagine evento
+const LATE_MIN = 5;         // minuti di tolleranza prima di segnare "in ritardo"
+
+/* ---------------- utilità ---------------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-4);
+const pad = n => String(n).padStart(2, '0');
+const isoDay = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const todayISO = () => isoDay(new Date());
+const parseDay = s => { const [y,m,d] = String(s).split('-').map(Number); return new Date(y, m-1, d); };
+const GG = ['dom','lun','mar','mer','gio','ven','sab'];
+const MM = ['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'];
+const fmtDay = s => { const d = parseDay(s); return `${GG[d.getDay()]} ${d.getDate()} ${MM[d.getMonth()]}`; };
+const fmtRange = (a,b) => !b || a===b ? fmtDay(a) : `${fmtDay(a)} → ${fmtDay(b)}`;
+const hhmm = iso => { if(!iso) return ''; const d = new Date(iso); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const initials = n => String(n).trim().split(/\s+/).slice(0,2).map(w=>w[0]||'').join('').toUpperCase();
+const minutes = t => { const [h,m] = String(t||'0:0').split(':').map(Number); return h*60+(m||0); };
+function daysBetween(a,b){
+  const out=[]; if(!a) return out; let d=parseDay(a); const end=parseDay(b||a);
+  for(let i=0; d<=end && i<92; i++){ out.push(isoDay(d)); d.setDate(d.getDate()+1); }
+  return out;
+}
+const MODES = { location:'📍 In location', remoto:'🏠 Da remoto', self:'📱 Self check-in' };
+
+function toast(msg, err){
+  const t=document.createElement('div'); t.className='toast'+(err?' err':''); t.textContent=msg;
+  document.body.appendChild(t); setTimeout(()=>t.remove(), 2600);
+}
+function sync(state, txt){
+  $('#dot').className = 'dot' + (state==='busy'?' busy':state==='err'?' err':'');
+  $('#syncTxt').textContent = txt || (state==='busy'?'salvataggio…':state==='err'?'errore':'aggiornato '+hhmm(new Date().toISOString()));
+}
+
+/* ---------------- archivio locale (modalità prova) ---------------- */
+const Local = {
+  load(){ try{ return JSON.parse(localStorage.getItem('snt_db')) || {events:[],staff:[]}; }catch(e){ return {events:[],staff:[]}; } },
+  save(db){ localStorage.setItem('snt_db', JSON.stringify(db)); },
+  call(action, p){
+    const db = this.load(); const now = new Date().toISOString();
+    const getEvent = id => { const ev = db.events.find(e=>e.id===id); if(!ev) throw new Error('Evento non trovato'); return {event:ev, staff:db.staff.filter(s=>s.eventId===id)}; };
+    const st = id => { const s = db.staff.find(x=>x.id===id); if(!s) throw new Error('Persona non trovata'); return s; };
+    let out;
+    switch(action){
+      case 'listEvents': out = db.events.map(e=>summary(e, db.staff.filter(s=>s.eventId===e.id), p.today)); break;
+      case 'getEvent': out = getEvent(p.id); break;
+      case 'saveEvent': {
+        const i = db.events.findIndex(e=>e.id===p.event.id);
+        const ev = {...p.event, aggiornato:now}; if(i<0){ ev.creato=now; db.events.push(ev); } else db.events[i] = {...db.events[i], ...ev};
+        this.save(db); out = getEvent(ev.id); break; }
+      case 'deleteEvent': db.events = db.events.filter(e=>e.id!==p.id); db.staff = db.staff.filter(s=>s.eventId!==p.id); this.save(db); out = true; break;
+      case 'addStaff': p.items.forEach(it=>db.staff.push({...it, aggiornato:now})); this.save(db); out = getEvent(p.eventId); break;
+      case 'updateStaff': { const s = st(p.id); Object.assign(s, p.patch, {aggiornato:now}); this.save(db); out = getEvent(s.eventId); break; }
+      case 'deleteStaff': { const s = st(p.id); db.staff = db.staff.filter(x=>x.id!==p.id); this.save(db); out = getEvent(s.eventId); break; }
+      case 'checkin': { const s = st(p.id); if(s.checkinAt) throw new Error('Check-in già registrato alle '+hhmm(s.checkinAt));
+        Object.assign(s,{checkinAt:now, checkinMode:p.mode, checkinGeo:p.geo||'', aggiornato:now}); this.save(db); out = getEvent(s.eventId); break; }
+      case 'checkout': { const s = st(p.id); if(!s.checkinAt) throw new Error('Manca il check-in'); if(s.checkoutAt) throw new Error('Check-out già registrato');
+        Object.assign(s,{checkoutAt:now, checkoutMode:p.mode, checkoutGeo:p.geo||'', aggiornato:now}); this.save(db); out = getEvent(s.eventId); break; }
+      default: throw new Error('Azione sconosciuta');
+    }
+    return new Promise(r=>setTimeout(()=>r(JSON.parse(JSON.stringify(out))), 120));
+  }
+};
+function summary(e, staff, today){
+  const td = staff.filter(s=>s.data===today);
+  return {...e, totStaff:staff.length, oggiTot:td.length, oggiIn:td.filter(s=>s.checkinAt).length};
+}
+
+/* ---------------- API ---------------- */
+async function api(action, data={}){
+  const write = !['listEvents','getEvent'].includes(action);
+  if(write) sync('busy');
+  try{
+    let res;
+    if(!API_URL) res = await Local.call(action, data);
+    else{
+      const r = await fetch(API_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify({action, ...data})});
+      const j = await r.json(); if(!j.ok) throw new Error(j.error || 'Errore del server'); res = j.data;
+    }
+    sync('ok'); return res;
+  }catch(e){ sync('err'); throw e; }
+}
+
+/* ---------------- stato e routing ---------------- */
+const S = { view:'', events:[], ev:null, staff:[], day:null, q:'', filter:'all', timer:null };
+
+function route(){
+  clearInterval(S.timer); closeModal();
+  const h = location.hash.replace(/^#\/?/, '');
+  const [kind, id] = h.split('/');
+  if(kind==='e' && id) openEvent(id);
+  else if(kind==='c' && id) openSelf(id);
+  else openHome();
+}
+window.addEventListener('hashchange', route);
+document.addEventListener('visibilitychange', ()=>{ if(!document.hidden && S.ev && (S.view==='event'||S.view==='self')) refresh(true); });
+
+function startPolling(){ clearInterval(S.timer); S.timer = setInterval(()=>{ if(!document.hidden && !$('#modalRoot').children.length) refresh(true); }, REFRESH_MS); }
+async function refresh(silent){
+  if(!S.ev) return;
+  try{ setData(await api('getEvent', {id:S.ev.id})); render(); }
+  catch(e){ if(!silent) toast(e.message, true); }
+}
+function setData(d){ S.ev = d.event; S.staff = d.staff || []; }
+function render(){ if(S.view==='event') renderEvent(); else if(S.view==='self') renderSelf(); }
+
+/* ================= HOME ================= */
+async function openHome(){
+  S.view='home'; S.ev=null;
+  const app=$('#app');
+  app.innerHTML = '<div class="loading"><div class="spin"></div>Carico gli eventi…</div>';
+  try{ S.events = await api('listEvents', {today:todayISO()}); }
+  catch(e){ app.innerHTML = `<div class="empty"><div class="big">⚠️</div>${esc(e.message)}<br><br><button class="btn dark" onclick="route()">Riprova</button></div>`; return; }
+  renderHome();
+}
+function renderHome(){
+  const t = todayISO();
+  const live = [], next = [], past = [];
+  S.events.forEach(e => { const end = e.al || e.dal; if(e.dal<=t && end>=t) live.push(e); else if(e.dal>t) next.push(e); else past.push(e); });
+  next.sort((a,b)=>a.dal.localeCompare(b.dal)); past.sort((a,b)=>b.dal.localeCompare(a.dal)); live.sort((a,b)=>a.dal.localeCompare(b.dal));
+  const card = (e, isLive) => `
+    <a class="card ev-card ${isLive?'live':''}" href="#/e/${e.id}">
+      <div class="t">${esc(e.titolo)}</div>
+      <div class="m">${fmtRange(e.dal, e.al)}${e.inizio?` · ${esc(e.inizio)}–${esc(e.fine||'')}`:''}${e.luogo?` · ${esc(e.luogo)}`:''}</div>
+      <div class="pills">
+        ${isLive?'<span class="pill live">● In corso</span>':''}
+        <span class="pill">${e.totStaff} turni staff</span>
+        ${isLive && e.oggiTot?`<span class="pill ok">Oggi ${e.oggiIn}/${e.oggiTot} presenti</span>`:''}
+      </div>
+    </a>`;
+  $('#app').innerHTML = `
+    <h1>Eventi</h1>
+    <div class="sub">Crea un evento, inserisci lo staff per giorno e orario e fai il check-in.</div>
+    ${!S.events.length ? `<div class="empty"><div class="big">🗓️</div>Nessun evento ancora.<br>Tocca <b>+ Nuovo evento</b> per iniziare.</div>`:''}
+    ${live.length?`<h2>In corso</h2>${live.map(e=>card(e,true)).join('')}`:''}
+    ${next.length?`<h2>Prossimi</h2>${next.map(e=>card(e)).join('')}`:''}
+    ${past.length?`<h2>Passati</h2>${past.map(e=>card(e)).join('')}`:''}
+    <button class="btn primary fab" onclick="eventForm()">+ Nuovo evento</button>`;
+}
+
+/* ================= EVENTO ================= */
+async function openEvent(id){
+  S.view='event'; S.q=''; S.filter='all';
+  if(!S.ev || S.ev.id!==id){ S.ev={id}; S.day=null; $('#app').innerHTML='<div class="loading"><div class="spin"></div>Apro l\'evento…</div>'; }
+  try{ setData(await api('getEvent', {id})); }
+  catch(e){ $('#app').innerHTML = `<div class="empty"><div class="big">🔍</div>${esc(e.message)}<br><br><a class="btn dark" href="#/">Torna agli eventi</a></div>`; S.ev=null; return; }
+  const days = daysBetween(S.ev.dal, S.ev.al);
+  if(!S.day || !days.includes(S.day)) S.day = days.includes(todayISO()) ? todayISO() : days[0];
+  renderEvent(); startPolling();
+}
+
+function statusOf(s){
+  if(s.checkoutAt) return {k:'out', label:'Uscito '+hhmm(s.checkoutAt)};
+  if(s.checkinAt){
+    const late = s.inizio && (new Date(s.checkinAt).getHours()*60+new Date(s.checkinAt).getMinutes()) > minutes(s.inizio)+LATE_MIN && s.data===isoDay(new Date(s.checkinAt));
+    return {k:'ok', label:'Presente '+hhmm(s.checkinAt), late};
+  }
+  const now = new Date(); const nowMin = now.getHours()*60+now.getMinutes();
+  if(s.data < todayISO() || (s.data===todayISO() && s.inizio && nowMin > minutes(s.inizio)+LATE_MIN)) return {k:'warn', label:'Assente'};
+  return {k:'idle', label:'Atteso'};
+}
+
+function renderEvent(){
+  const ev=S.ev, days=daysBetween(ev.dal, ev.al), t=todayISO();
+  const dayStaff = S.staff.filter(s=>s.data===S.day);
+  const cnt = {tot:dayStaff.length, ok:0, warn:0, out:0, idle:0};
+  dayStaff.forEach(s=>cnt[statusOf(s).k]++);
+  const presenti = cnt.ok + cnt.out;
+
+  const q = S.q.trim().toLowerCase();
+  let list = dayStaff.filter(s => !q || (s.nome+' '+(s.ruolo||'')+' '+(s.telefono||'')).toLowerCase().includes(q));
+  if(S.filter==='todo') list = list.filter(s=>!s.checkinAt);
+  if(S.filter==='in') list = list.filter(s=>s.checkinAt && !s.checkoutAt);
+  if(S.filter==='out') list = list.filter(s=>s.checkoutAt);
+
+  const groups = {};
+  list.forEach(s => { const k=(s.inizio||'--:--')+'|'+(s.fine||''); (groups[k] ||= []).push(s); });
+  const keys = Object.keys(groups).sort();
+
+  $('#app').innerHTML = `
+    <div class="ev-head">
+      <a class="icon-btn" href="#/" title="Eventi" style="display:grid;place-items:center;text-decoration:none">←</a>
+      <div class="grow">
+        <h1>${esc(ev.titolo)}</h1>
+        <div class="sub">${fmtRange(ev.dal, ev.al)}${ev.inizio?` · ${esc(ev.inizio)}–${esc(ev.fine||'')}`:''}${ev.luogo?` · 📍 ${esc(ev.luogo)}`:''}</div>
+        ${ev.note?`<div class="sub" style="margin-top:4px">${esc(ev.note)}</div>`:''}
+      </div>
+      <button class="icon-btn" onclick="eventMenu()" title="Opzioni">⋯</button>
+    </div>
+    <div class="actions">
+      <button class="btn sm dark" onclick="selfLinkModal()">📱 QR self check-in</button>
+      <button class="btn sm ghost" onclick="shareEvent()">💬 Condividi</button>
+      <button class="btn sm ghost" onclick="exportCSV()">⬇︎ Excel / CSV</button>
+    </div>
+    <div class="days">
+      ${days.map(d=>{ const n=S.staff.filter(s=>s.data===d); const p=n.filter(s=>s.checkinAt).length; const dd=parseDay(d);
+        return `<div class="day ${d===S.day?'sel':''} ${d===t?'today':''}" onclick="S.day='${d}';renderEvent()">
+          <div class="d1">${d===t?'oggi':GG[dd.getDay()]}</div><div class="d2">${dd.getDate()} ${MM[dd.getMonth()]}</div><div class="d3">${n.length?p+'/'+n.length:'—'}</div></div>`; }).join('')}
+    </div>
+    <div class="stats">
+      <div class="stat"><b>${cnt.tot}</b><span>Staff</span></div>
+      <div class="stat ok"><b>${presenti}</b><span>Presenti</span></div>
+      <div class="stat warn"><b>${S.day<=t?cnt.warn:cnt.idle}</b><span>${S.day<=t?'Assenti':'Attesi'}</span></div>
+      <div class="stat out"><b>${cnt.out}</b><span>Usciti</span></div>
+    </div>
+    <div class="bar"><i style="width:${cnt.tot?Math.round(presenti/cnt.tot*100):0}%"></i></div>
+    ${dayStaff.length?`
+    <div class="toolbar"><input class="search" id="q" placeholder="Cerca nome, ruolo, telefono…" value="${esc(S.q)}" oninput="S.q=this.value;renderEvent();this.focus();this.setSelectionRange(this.value.length,this.value.length)"></div>
+    <div class="seg">
+      ${[['all','Tutti'],['todo','Da fare'],['in','In servizio'],['out','Usciti']].map(([k,l])=>`<button class="${S.filter===k?'on':''}" onclick="S.filter='${k}';renderEvent()">${l}</button>`).join('')}
+    </div>`:''}
+    ${!dayStaff.length?`<div class="empty"><div class="big">👥</div>Nessuno staff per ${fmtDay(S.day)}.<br>Tocca <b>+ Staff</b> per aggiungere i nomi.</div>`:''}
+    ${dayStaff.length && !list.length?`<div class="empty">Nessun risultato.</div>`:''}
+    ${keys.map(k=>{ const [a,b]=k.split('|'); const g=groups[k].sort((x,y)=>x.nome.localeCompare(y.nome));
+      return `<div class="shift"><div class="shift-h">🕘 ${esc(a)}${b?'–'+esc(b):''} <span class="cnt">${g.filter(s=>s.checkinAt).length}/${g.length}</span></div>
+      <div class="list">${g.map(rowHTML).join('')}</div></div>`; }).join('')}
+    <button class="btn primary fab" onclick="staffForm()">+ Staff</button>`;
+}
+
+function rowHTML(s){
+  const st = statusOf(s);
+  const meta = [s.ruolo, s.telefono].filter(Boolean).map(esc).join(' · ');
+  const modeIc = s.checkinMode ? (MODES[s.checkinMode]||'').split(' ')[0] : '';
+  let btn = '';
+  if(!s.checkinAt) btn = `<button class="btn sm ok" onclick="checkFlow('${s.id}','checkin')">Check-in</button>`;
+  else if(!s.checkoutAt) btn = `<button class="btn sm out" onclick="checkFlow('${s.id}','checkout')">Check-out</button>`;
+  return `<div class="row">
+    <div class="av ${st.k}" onclick="staffMenu('${s.id}')">${esc(initials(s.nome))}</div>
+    <div class="who" onclick="staffMenu('${s.id}')">
+      <div class="n">${esc(s.nome)}</div>
+      <div class="s"><span class="badge ${st.k}">${st.label}</span>${st.late?'<span class="badge warn" title="In ritardo">⏰</span>':''}${modeIc?modeIc+' ':''}${meta}</div>
+    </div>
+    ${btn}
+    <button class="icon-btn" onclick="staffMenu('${s.id}')">⋯</button>
+  </div>`;
+}
+
+/* ---------------- modali ---------------- */
+function modal(html){ $('#modalRoot').innerHTML = `<div class="ov" onclick="if(event.target===this)closeModal()"><div class="sheet">${html}</div></div>`; }
+function closeModal(){ $('#modalRoot').innerHTML=''; }
+
+function eventForm(ev){
+  const e = ev || {dal:todayISO(), al:todayISO(), inizio:'09:00', fine:'18:00'};
+  modal(`
+    <h3>${ev?'Modifica evento':'Nuovo evento'}</h3>
+    <div class="sub">Bastano titolo e date: lo staff lo aggiungi dopo.</div>
+    <label>Titolo *</label><input class="in" id="f_t" value="${esc(e.titolo||'')}" placeholder="Es. Fiera del Levante – Stand Rossi">
+    <label>Location</label><input class="in" id="f_l" value="${esc(e.luogo||'')}" placeholder="Es. Bari, Padiglione 7">
+    <div class="grid2">
+      <div><label>Dal *</label><input class="in" type="date" id="f_d" value="${esc(e.dal)}"></div>
+      <div><label>Al</label><input class="in" type="date" id="f_a" value="${esc(e.al||e.dal)}"></div>
+    </div>
+    <div class="grid2">
+      <div><label>Orario inizio</label><input class="in" type="time" id="f_i" value="${esc(e.inizio||'')}"></div>
+      <div><label>Orario fine</label><input class="in" type="time" id="f_f" value="${esc(e.fine||'')}"></div>
+    </div>
+    <div class="hint">Gli orari sono quelli proposti quando aggiungi lo staff; ogni turno può averne di diversi.</div>
+    <label>Note</label><input class="in" id="f_n" value="${esc(e.note||'')}" placeholder="Referente, dress code…">
+    <div class="mbtns"><button class="btn ghost" onclick="closeModal()">Annulla</button><button class="btn primary" id="f_ok" onclick="saveEvent('${ev?ev.id:''}')">${ev?'Salva':'Crea evento'}</button></div>`);
+  setTimeout(()=>$('#f_t').focus(), 50);
+  $('#f_d').addEventListener('change', ()=>{ if(!$('#f_a').value || $('#f_a').value < $('#f_d').value) $('#f_a').value = $('#f_d').value; });
+}
+async function saveEvent(id){
+  const ev = { id: id || uid(), titolo:$('#f_t').value.trim(), luogo:$('#f_l').value.trim(), dal:$('#f_d').value, al:$('#f_a').value||$('#f_d').value, inizio:$('#f_i').value, fine:$('#f_f').value, note:$('#f_n').value.trim() };
+  if(!ev.titolo) return toast('Inserisci il titolo', true);
+  if(!ev.dal) return toast('Inserisci la data di inizio', true);
+  if(ev.al < ev.dal) return toast('La data di fine è prima di quella di inizio', true);
+  if(daysBetween(ev.dal, ev.al).length > 90) return toast('Massimo 90 giorni per evento', true);
+  $('#f_ok').disabled = true;
+  try{
+    const d = await api('saveEvent', {event:ev}); closeModal();
+    if(id){ setData(d); const days=daysBetween(S.ev.dal,S.ev.al); if(!days.includes(S.day)) S.day=days[0]; renderEvent(); toast('Evento aggiornato'); }
+    else { S.ev = null; location.hash = '#/e/'+ev.id; toast('Evento creato'); }
+  }catch(e){ toast(e.message, true); $('#f_ok').disabled=false; }
+}
+
+function eventMenu(){
+  modal(`<h3>${esc(S.ev.titolo)}</h3><div class="sub">Opzioni evento</div>
+    <div class="menu">
+      <button onclick="eventForm(S.ev)">✏️ Modifica titolo, date e orari</button>
+      <button onclick="copyDayModal()">📋 Copia lo staff di un giorno su altri giorni</button>
+      <button onclick="exportCSV()">⬇︎ Esporta presenze (Excel / CSV)</button>
+      <button class="danger" onclick="deleteEvent()">🗑 Elimina evento</button>
+    </div>
+    <div class="mbtns"><button class="btn ghost" onclick="closeModal()">Chiudi</button></div>`);
+}
+async function deleteEvent(){
+  if(!confirm(`Eliminare "${S.ev.titolo}" con tutto lo staff e i check-in? Non si può annullare.`)) return;
+  try{ await api('deleteEvent', {id:S.ev.id}); closeModal(); S.ev=null; location.hash='#/'; toast('Evento eliminato'); }
+  catch(e){ toast(e.message, true); }
+}
+
+/* ---- aggiunta staff ---- */
+function staffForm(){
+  const days = daysBetween(S.ev.dal, S.ev.al);
+  modal(`
+    <h3>Aggiungi staff</h3>
+    <div class="sub">Un nome per riga. Puoi aggiungere il telefono dopo una virgola.</div>
+    <label>Giorno</label>
+    <select class="in" id="s_d">
+      ${days.map(d=>`<option value="${d}" ${d===S.day?'selected':''}>${fmtDay(d)}</option>`).join('')}
+      ${days.length>1?'<option value="*">Tutti i giorni dell\'evento</option>':''}
+    </select>
+    <div class="grid2">
+      <div><label>Inizio turno</label><input class="in" type="time" id="s_i" value="${esc(S.ev.inizio||'')}"></div>
+      <div><label>Fine turno</label><input class="in" type="time" id="s_f" value="${esc(S.ev.fine||'')}"></div>
+    </div>
+    <label>Ruolo (facoltativo)</label><input class="in" id="s_r" placeholder="Es. Hostess, Promoter, Steward" list="ruoli">
+    <datalist id="ruoli">${[...new Set(S.staff.map(s=>s.ruolo).filter(Boolean))].map(r=>`<option value="${esc(r)}">`).join('')}</datalist>
+    <label>Nomi *</label>
+    <textarea class="in" id="s_n" placeholder="Maria Rossi, 333 1234567&#10;Luca Bianchi&#10;Sara Verdi"></textarea>
+    <div class="hint" id="s_c">0 persone</div>
+    <div class="mbtns"><button class="btn ghost" onclick="closeModal()">Annulla</button><button class="btn primary" id="s_ok" onclick="addStaff()">Aggiungi</button></div>`);
+  const ta=$('#s_n'); ta.focus();
+  ta.addEventListener('input', ()=>{ const n=parseNames(ta.value).length; const dsel=$('#s_d').value; const k=dsel==='*'?days.length:1; $('#s_c').textContent = `${n} ${n===1?'persona':'persone'}${k>1?` × ${k} giorni = ${n*k} turni`:''}`; });
+  $('#s_d').addEventListener('change', ()=>ta.dispatchEvent(new Event('input')));
+}
+function parseNames(txt){
+  return txt.split(/\n/).map(l=>l.trim()).filter(Boolean).map(l=>{
+    const parts = l.split(/[,;\t]/).map(x=>x.trim()).filter(Boolean);
+    let nome = parts[0]||'', tel = '';
+    parts.slice(1).forEach(p=>{ if(/^[+\d][\d\s./-]{5,}$/.test(p)) tel = p; });
+    if(!tel){ const m = nome.match(/(\+?\d[\d\s./-]{6,})$/); if(m){ tel=m[1].trim(); nome=nome.slice(0,m.index).trim(); } }
+    return {nome:nome.replace(/\s+/g,' '), telefono:tel};
+  }).filter(x=>x.nome);
+}
+async function addStaff(){
+  const names = parseNames($('#s_n').value);
+  if(!names.length) return toast('Inserisci almeno un nome', true);
+  const d = $('#s_d').value, inizio=$('#s_i').value, fine=$('#s_f').value, ruolo=$('#s_r').value.trim();
+  const days = d==='*' ? daysBetween(S.ev.dal, S.ev.al) : [d];
+  const items = [];
+  days.forEach(day => names.forEach(n => items.push({id:uid(), eventId:S.ev.id, data:day, inizio, fine, nome:n.nome, telefono:n.telefono, ruolo, note:''})));
+  $('#s_ok').disabled=true;
+  try{ setData(await api('addStaff', {eventId:S.ev.id, items})); if(d!=='*') S.day=d; closeModal(); renderEvent(); toast(`${items.length} ${items.length===1?'turno aggiunto':'turni aggiunti'}`); }
+  catch(e){ toast(e.message, true); $('#s_ok').disabled=false; }
+}
+
+function copyDayModal(){
+  const days = daysBetween(S.ev.dal, S.ev.al);
+  const src = days.filter(d=>S.staff.some(s=>s.data===d));
+  if(!src.length) return toast('Non c\'è ancora staff da copiare', true);
+  if(days.length<2) return toast('L\'evento dura un solo giorno', true);
+  modal(`<h3>Copia staff</h3><div class="sub">Copia nomi, ruoli e orari (senza check-in) da un giorno ad altri.</div>
+    <label>Da</label><select class="in" id="c_s">${src.map(d=>`<option value="${d}" ${d===S.day?'selected':''}>${fmtDay(d)} (${S.staff.filter(s=>s.data===d).length})</option>`).join('')}</select>
+    <label>Su</label><div id="c_t" class="menu">${days.map(d=>`<label style="display:flex;gap:10px;align-items:center;text-transform:none;font-size:15px;color:var(--ink);font-weight:500;margin:0;background:var(--idle-bg);padding:11px;border-radius:10px"><input type="checkbox" value="${d}"> ${fmtDay(d)}</label>`).join('')}</div>
+    <div class="hint">Le persone già presenti nello stesso orario non vengono duplicate.</div>
+    <div class="mbtns"><button class="btn ghost" onclick="closeModal()">Annulla</button><button class="btn primary" id="c_ok" onclick="copyDay()">Copia</button></div>`);
+}
+async function copyDay(){
+  const src = $('#c_s').value; const targets=[...document.querySelectorAll('#c_t input:checked')].map(i=>i.value).filter(d=>d!==src);
+  if(!targets.length) return toast('Scegli almeno un giorno', true);
+  const base = S.staff.filter(s=>s.data===src); const items=[];
+  targets.forEach(d=>base.forEach(s=>{
+    const dup = S.staff.some(x=>x.data===d && x.nome.toLowerCase()===s.nome.toLowerCase() && x.inizio===s.inizio);
+    if(!dup) items.push({id:uid(), eventId:S.ev.id, data:d, inizio:s.inizio, fine:s.fine, nome:s.nome, telefono:s.telefono||'', ruolo:s.ruolo||'', note:''});
+  }));
+  if(!items.length){ closeModal(); return toast('Niente da copiare: sono già tutti presenti'); }
+  $('#c_ok').disabled=true;
+  try{ setData(await api('addStaff', {eventId:S.ev.id, items})); closeModal(); renderEvent(); toast(`${items.length} turni copiati`); }
+  catch(e){ toast(e.message, true); $('#c_ok').disabled=false; }
+}
+
+/* ---- menu persona ---- */
+function staffMenu(id){
+  const s = S.staff.find(x=>x.id===id); if(!s) return;
+  const geoLink = g => g ? ` · <a href="https://maps.google.com/?q=${encodeURIComponent(g.split(' ')[0])}" target="_blank">mappa</a>` : '';
+  modal(`<h3>${esc(s.nome)}</h3>
+    <div class="sub">${fmtDay(s.data)} · ${esc(s.inizio||'--')}–${esc(s.fine||'--')}${s.ruolo?' · '+esc(s.ruolo):''}</div>
+    ${s.telefono?`<div class="detail"><b>Telefono</b><a href="tel:${esc(s.telefono.replace(/\s/g,''))}">${esc(s.telefono)}</a> · <a href="https://wa.me/${esc(waNum(s.telefono))}" target="_blank">WhatsApp</a></div>`:''}
+    <div class="detail"><b>Check-in</b>${s.checkinAt?`${hhmm(s.checkinAt)} · ${MODES[s.checkinMode]||''}${geoLink(s.checkinGeo)}`:'—'}</div>
+    <div class="detail"><b>Check-out</b>${s.checkoutAt?`${hhmm(s.checkoutAt)} · ${MODES[s.checkoutMode]||''}${geoLink(s.checkoutGeo)}`:'—'}</div>
+    ${s.note?`<div class="detail"><b>Note</b>${esc(s.note)}</div>`:''}
+    <div class="menu" style="margin-top:14px">
+      ${!s.checkinAt?`<button onclick="checkFlow('${id}','checkin')">✅ Check-in</button>`:''}
+      ${s.checkinAt&&!s.checkoutAt?`<button onclick="checkFlow('${id}','checkout')">🚪 Check-out</button>`:''}
+      <button onclick="editStaff('${id}')">✏️ Modifica dati / orario / note</button>
+      ${s.checkoutAt?`<button onclick="undo('${id}','checkout')">↩︎ Annulla check-out</button>`:''}
+      ${s.checkinAt?`<button onclick="undo('${id}','checkin')">↩︎ Annulla check-in</button>`:''}
+      <button class="danger" onclick="removeStaff('${id}')">🗑 Rimuovi dal turno</button>
+    </div>
+    <div class="mbtns"><button class="btn ghost" onclick="closeModal()">Chiudi</button></div>`);
+}
+const waNum = t => { let n=String(t).replace(/\D/g,''); if(n.startsWith('00')) n=n.slice(2); if(n.length<=10 && n.startsWith('3')) n='39'+n; return n; };
+
+function editStaff(id){
+  const s = S.staff.find(x=>x.id===id); const days = daysBetween(S.ev.dal, S.ev.al);
+  modal(`<h3>Modifica</h3>
+    <label>Nome</label><input class="in" id="e_n" value="${esc(s.nome)}">
+    <div class="grid2"><div><label>Telefono</label><input class="in" id="e_t" type="tel" value="${esc(s.telefono||'')}"></div>
+    <div><label>Ruolo</label><input class="in" id="e_r" value="${esc(s.ruolo||'')}"></div></div>
+    <label>Giorno</label><select class="in" id="e_d">${days.map(d=>`<option value="${d}" ${d===s.data?'selected':''}>${fmtDay(d)}</option>`).join('')}</select>
+    <div class="grid2"><div><label>Inizio</label><input class="in" type="time" id="e_i" value="${esc(s.inizio||'')}"></div>
+    <div><label>Fine</label><input class="in" type="time" id="e_f" value="${esc(s.fine||'')}"></div></div>
+    <label>Note</label><input class="in" id="e_o" value="${esc(s.note||'')}" placeholder="Es. arriva con 10 min di ritardo, avvisato">
+    <div class="mbtns"><button class="btn ghost" onclick="staffMenu('${id}')">Indietro</button><button class="btn primary" id="e_ok" onclick="saveStaff('${id}')">Salva</button></div>`);
+}
+async function saveStaff(id){
+  const patch = {nome:$('#e_n').value.trim(), telefono:$('#e_t').value.trim(), ruolo:$('#e_r').value.trim(), data:$('#e_d').value, inizio:$('#e_i').value, fine:$('#e_f').value, note:$('#e_o').value.trim()};
+  if(!patch.nome) return toast('Il nome è obbligatorio', true);
+  $('#e_ok').disabled=true;
+  try{ setData(await api('updateStaff', {id, patch})); closeModal(); renderEvent(); toast('Salvato'); }
+  catch(e){ toast(e.message, true); $('#e_ok').disabled=false; }
+}
+async function undo(id, what){
+  const patch = what==='checkin' ? {checkinAt:'',checkinMode:'',checkinGeo:'',checkoutAt:'',checkoutMode:'',checkoutGeo:''} : {checkoutAt:'',checkoutMode:'',checkoutGeo:''};
+  try{ setData(await api('updateStaff', {id, patch})); closeModal(); render(); toast(what==='checkin'?'Check-in annullato':'Check-out annullato'); }
+  catch(e){ toast(e.message, true); }
+}
+async function removeStaff(id){
+  const s = S.staff.find(x=>x.id===id);
+  if(!confirm(`Rimuovere ${s.nome} dal turno del ${fmtDay(s.data)}?`)) return;
+  try{ setData(await api('deleteStaff', {id})); closeModal(); renderEvent(); toast('Rimosso'); }
+  catch(e){ toast(e.message, true); }
+}
+
+/* ---- check-in / check-out ---- */
+function checkFlow(id, what){
+  const s = S.staff.find(x=>x.id===id);
+  const lbl = what==='checkin' ? 'Check-in' : 'Check-out';
+  modal(`<h3>${lbl} · ${esc(s.nome)}</h3>
+    <div class="sub">${fmtDay(s.data)} · turno ${esc(s.inizio||'--')}–${esc(s.fine||'--')}</div>
+    <div class="choice">
+      <button onclick="doCheck('${id}','${what}','location')"><span class="ic">📍</span><div><b>Sono in location</b><span>Registra l'orario e la posizione GPS di questo telefono</span></div></button>
+      <button onclick="doCheck('${id}','${what}','remoto')"><span class="ic">🏠</span><div><b>Da remoto</b><span>Confermato a distanza (telefono, WhatsApp, foto…). Solo orario.</span></div></button>
+    </div>
+    <div class="mbtns"><button class="btn ghost" onclick="closeModal()">Annulla</button></div>`);
+}
+function getGeo(){
+  return new Promise(res=>{
+    if(!navigator.geolocation) return res('');
+    navigator.geolocation.getCurrentPosition(
+      p=>res(`${p.coords.latitude.toFixed(5)},${p.coords.longitude.toFixed(5)} ±${Math.round(p.coords.accuracy)}m`),
+      ()=>res(''), {enableHighAccuracy:true, timeout:8000, maximumAge:60000});
+  });
+}
+async function doCheck(id, what, mode){
+  const sheet = $('.sheet'); if(sheet) sheet.innerHTML = `<div class="loading"><div class="spin"></div>${mode==='remoto'?'Registro…':'Rilevo la posizione…'}</div>`;
+  const geo = (mode==='remoto') ? '' : await getGeo();
+  try{
+    setData(await api(what, {id, mode, geo}));
+    closeModal(); render();
+    const s = S.staff.find(x=>x.id===id);
+    toast(`${what==='checkin'?'✅ Check-in':'🚪 Check-out'} ${s?s.nome:''} ${hhmm(new Date().toISOString())}${mode!=='remoto' && !geo?' (posizione non disponibile)':''}`);
+  }catch(e){ closeModal(); toast(e.message, true); refresh(true); }
+}
+
+/* ---- condivisione, QR, export ---- */
+const baseURL = () => location.origin + location.pathname;
+function shareEvent(){
+  const url = baseURL()+'#/e/'+S.ev.id;
+  const txt = `${S.ev.titolo} – ${fmtRange(S.ev.dal,S.ev.al)}\nDashboard staff: ${url}`;
+  modal(`<h3>Condividi con i colleghi</h3><div class="sub">Chi ha il link può vedere e modificare l'evento.</div>
+    <div class="link-box">${esc(url)}</div>
+    <div class="mbtns"><button class="btn ghost" onclick="copyTxt('${esc(url)}')">Copia link</button>
+    <a class="btn ok" href="https://wa.me/?text=${encodeURIComponent(txt)}" target="_blank">WhatsApp</a></div>`);
+}
+function selfLinkModal(){
+  const url = baseURL()+'#/c/'+S.ev.id;
+  const txt = `Check-in staff – ${S.ev.titolo}\nQuando arrivi in location apri il link, cerca il tuo nome e tocca Check-in:\n${url}`;
+  modal(`<h3>📱 Self check-in dello staff</h3>
+    <div class="sub">Stampa o mostra il QR all'ingresso: lo staff cerca il proprio nome e fa check-in/out da solo, con la posizione GPS.</div>
+    <div class="qr" id="qrBox"></div>
+    <div class="link-box">${esc(url)}</div>
+    <div class="mbtns"><button class="btn ghost" onclick="copyTxt('${esc(url)}')">Copia</button>
+    <button class="btn ghost" onclick="printQR()">Stampa</button>
+    <a class="btn ok" href="https://wa.me/?text=${encodeURIComponent(txt)}" target="_blank">WhatsApp</a></div>`);
+  try{ new QRCode($('#qrBox'), {text:url, width:220, height:220, correctLevel:QRCode.CorrectLevel.M}); }catch(e){ $('#qrBox').textContent='QR non disponibile offline'; }
+}
+function printQR(){
+  const img = $('#qrBox img') || $('#qrBox canvas'); if(!img) return;
+  const src = img.tagName==='CANVAS' ? img.toDataURL() : img.src;
+  const w = window.open('', '_blank');
+  w.document.write(`<html><head><title>QR check-in</title></head><body style="font-family:Arial;text-align:center;padding:40px">
+    <h1 style="margin:0">Check-in staff</h1><h2 style="font-weight:400">${esc(S.ev.titolo)}</h2>
+    <img src="${src}" style="width:340px;height:340px;image-rendering:pixelated"><p style="font-size:20px">Inquadra il QR, cerca il tuo nome e tocca <b>Check-in</b></p>
+    <script>setTimeout(()=>print(),300)<\/script></body></html>`);
+  w.document.close();
+}
+function copyTxt(t){ navigator.clipboard?.writeText(t).then(()=>toast('Link copiato'), ()=>toast('Copia non riuscita', true)); }
+
+function exportCSV(){
+  const rows = [['Data','Inizio','Fine','Nome','Telefono','Ruolo','Check-in','Modalità check-in','Posizione check-in','Check-out','Modalità check-out','Ore','Note']];
+  [...S.staff].sort((a,b)=>(a.data+a.inizio+a.nome).localeCompare(b.data+b.inizio+b.nome)).forEach(s=>{
+    let ore=''; if(s.checkinAt&&s.checkoutAt){ const m=(new Date(s.checkoutAt)-new Date(s.checkinAt))/60000; ore=`${Math.floor(m/60)}:${pad(Math.round(m%60))}`; }
+    rows.push([fmtDay(s.data), s.inizio, s.fine, s.nome, s.telefono, s.ruolo, hhmm(s.checkinAt), (MODES[s.checkinMode]||'').replace(/^\S+\s/,''), s.checkinGeo, hhmm(s.checkoutAt), (MODES[s.checkoutMode]||'').replace(/^\S+\s/,''), ore, s.note]);
+  });
+  const csv = '﻿' + rows.map(r=>r.map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(';')).join('\r\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+  a.download = `presenze-${S.ev.titolo.replace(/[^\w]+/g,'-').toLowerCase()}.csv`; a.click(); closeModal();
+}
+
+/* ================= SELF CHECK-IN (staff) ================= */
+async function openSelf(id){
+  S.view='self'; S.q='';
+  $('#app').innerHTML='<div class="loading"><div class="spin"></div>Caricamento…</div>';
+  try{ setData(await api('getEvent', {id})); }
+  catch(e){ $('#app').innerHTML = `<div class="empty"><div class="big">🔍</div>Evento non trovato.</div>`; S.ev=null; return; }
+  const days = daysBetween(S.ev.dal, S.ev.al);
+  S.day = days.includes(todayISO()) ? todayISO() : days[0];
+  renderSelf(); startPolling();
+}
+function renderSelf(){
+  const ev=S.ev, days=daysBetween(ev.dal, ev.al), t=todayISO();
+  const q = S.q.trim().toLowerCase();
+  const list = S.staff.filter(s=>s.data===S.day && (!q || s.nome.toLowerCase().includes(q))).sort((a,b)=>a.nome.localeCompare(b.nome));
+  $('#app').innerHTML = `
+    <div class="self-hero">
+      <div class="sub">Check-in staff</div>
+      <h1>${esc(ev.titolo)}</h1>
+      <div class="sub">${fmtDay(S.day)}${ev.luogo?' · 📍 '+esc(ev.luogo):''}</div>
+    </div>
+    ${!days.includes(t)?`<div class="days">${days.map(d=>`<div class="day ${d===S.day?'sel':''}" onclick="S.day='${d}';renderSelf()"><div class="d1">${GG[parseDay(d).getDay()]}</div><div class="d2">${parseDay(d).getDate()} ${MM[parseDay(d).getMonth()]}</div></div>`).join('')}</div>`:''}
+    <div class="toolbar"><input class="search" id="q" placeholder="🔍 Cerca il tuo nome…" value="${esc(S.q)}" oninput="S.q=this.value;renderSelf();const i=document.getElementById('q');i.focus();i.setSelectionRange(i.value.length,i.value.length)"></div>
+    ${!list.length?`<div class="empty">${q?'Nessun nome trovato. Avvisa il tuo referente.':'Nessuno staff previsto per questo giorno.'}</div>`:
+    `<div class="list" style="margin-top:10px">${list.map(s=>{ const st=statusOf(s);
+      return `<div class="row" onclick="selfAction('${s.id}')" style="cursor:pointer">
+        <div class="av ${st.k}">${esc(initials(s.nome))}</div>
+        <div class="who"><div class="n">${esc(s.nome)}</div><div class="s"><span class="badge ${st.k}">${st.k==='warn'?'Da registrare':st.label}</span>${esc(s.inizio||'')}${s.fine?'–'+esc(s.fine):''}</div></div>
+        <span style="color:var(--muted)">›</span></div>`; }).join('')}</div>`}`;
+}
+function selfAction(id){
+  const s = S.staff.find(x=>x.id===id);
+  const what = !s.checkinAt ? 'checkin' : !s.checkoutAt ? 'checkout' : null;
+  modal(`<div class="sub" style="margin:0">${fmtDay(s.data)} · turno ${esc(s.inizio||'--')}–${esc(s.fine||'--')}</div>
+    <div class="big-name">${esc(s.nome)}</div>
+    ${s.checkinAt?`<div class="detail"><b>Entrata</b>${hhmm(s.checkinAt)}</div>`:''}
+    ${s.checkoutAt?`<div class="detail"><b>Uscita</b>${hhmm(s.checkoutAt)}</div>`:''}
+    ${what?`<div class="sub" style="margin-top:10px">Verrà registrata l'ora attuale e la tua posizione. Se il telefono chiede il permesso per la posizione, tocca <b>Consenti</b>.</div>
+      <button class="btn ${what==='checkin'?'ok':'out'} block" style="padding:16px;font-size:17px" onclick="selfDo('${id}','${what}')">${what==='checkin'?'✅ Registra ENTRATA':'🚪 Registra USCITA'}</button>`
+      :`<div class="empty" style="padding:16px">Turno completato. Grazie! 👋</div>`}
+    <div class="mbtns"><button class="btn ghost" onclick="closeModal()">${what?'Non sono io':'Chiudi'}</button></div>`);
+}
+async function selfDo(id, what){
+  $('.sheet').innerHTML = `<div class="loading"><div class="spin"></div>Registro…</div>`;
+  const geo = await getGeo();
+  try{
+    setData(await api(what, {id, mode:'self', geo}));
+    const s = S.staff.find(x=>x.id===id);
+    renderSelf();
+    modal(`<div style="text-align:center;padding:10px 0"><div style="font-size:54px">${what==='checkin'?'✅':'👋'}</div>
+      <div class="big-name">${what==='checkin'?'Entrata registrata':'Uscita registrata'}</div>
+      <div class="sub">${esc(s.nome)} · ore ${hhmm(what==='checkin'?s.checkinAt:s.checkoutAt)}</div></div>
+      <button class="btn dark block" onclick="closeModal();S.q='';renderSelf()">Fatto</button>`);
+  }catch(e){ closeModal(); toast(e.message, true); refresh(true); }
+}
+
+/* ---------------- avvio ---------------- */
+if(!API_URL) $('#demoBar').classList.remove('hidden');
+route();
+</script>
+</body>
+</html>
