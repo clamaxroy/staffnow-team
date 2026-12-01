@@ -8,7 +8,6 @@
 <title>StaffNOW Team · With You</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <style>
 :root{
   --bg:#f4f5f8; --card:#fff; --ink:#0f172a; --muted:#64748b; --line:#e5e7eb;
@@ -145,11 +144,6 @@ textarea.in{min-height:130px;resize:vertical}
 .detail{font-size:14px;margin:6px 0}
 .detail b{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;display:inline-block;width:92px}
 
-/* self checkin */
-.self-hero{background:var(--ink);color:#fff;border-radius:var(--r);padding:18px;margin-bottom:12px}
-.self-hero h1{color:#fff}
-.self-hero .sub{color:#cbd5e1}
-.big-name{font-size:22px;font-weight:800;margin:6px 0 2px}
 
 .busy-ov{position:fixed;inset:0;z-index:90;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;animation:fade .12s}
 .busy-box{background:#0f172a;color:#fff;border-radius:18px;padding:22px 26px;display:flex;flex-direction:column;align-items:center;gap:12px;font-weight:600;font-size:14px;box-shadow:0 10px 30px rgba(0,0,0,.35);min-width:170px}
@@ -205,7 +199,6 @@ function daysBetween(a,b){
   return out;
 }
 const lastAccount = () => { try{ return localStorage.getItem('snt_account')||''; }catch(e){ return ''; } };
-const MODES = { location:'📍 In location', remoto:'🏠 Da remoto', self:'📱 Self check-in' };
 
 function toast(msg, err){
   const t=document.createElement('div'); t.className='toast'+(err?' err':''); t.textContent=msg;
@@ -280,11 +273,10 @@ function route(){
   const h = location.hash.replace(/^#\/?/, '');
   const [kind, id] = h.split('/');
   if(kind==='e' && id) openEvent(id);
-  else if(kind==='c' && id) openSelf(id);
   else openHome();
 }
 window.addEventListener('hashchange', route);
-document.addEventListener('visibilitychange', ()=>{ if(!document.hidden && S.ev && (S.view==='event'||S.view==='self')) refresh(true); });
+document.addEventListener('visibilitychange', ()=>{ if(!document.hidden && S.ev && S.view==='event') refresh(true); });
 
 function startPolling(){ clearInterval(S.timer); S.timer = setInterval(()=>{ if(!document.hidden && !$('#modalRoot').children.length) refresh(true); }, REFRESH_MS); }
 async function refresh(silent){
@@ -293,7 +285,7 @@ async function refresh(silent){
   catch(e){ if(!silent) toast(e.message, true); }
 }
 function setData(d){ S.ev = d.event; S.staff = d.staff || []; }
-function render(){ if(S.view==='event') renderEvent(); else if(S.view==='self') renderSelf(); }
+function render(){ if(S.view==='event') renderEvent(); }
 
 /* ================= HOME ================= */
 async function openHome(){
@@ -381,7 +373,6 @@ function renderEvent(){
       <button class="icon-btn" onclick="eventMenu()" title="Opzioni">⋯</button>
     </div>
     <div class="actions">
-      <button class="btn sm dark" onclick="selfLinkModal()">📱 QR self check-in</button>
       <button class="btn sm ghost" onclick="shareEvent()">💬 Condividi</button>
       <button class="btn sm ghost" onclick="exportCSV()">⬇︎ Excel / CSV</button>
     </div>
@@ -413,15 +404,14 @@ function renderEvent(){
 function rowHTML(s){
   const st = statusOf(s);
   const meta = [s.ruolo, s.telefono].filter(Boolean).map(esc).join(' · ');
-  const modeIc = s.checkinMode ? (MODES[s.checkinMode]||'').split(' ')[0] : '';
   let btn = '';
-  if(!s.checkinAt) btn = `<button class="btn sm ok" onclick="checkFlow('${s.id}','checkin')">Check-in</button>`;
-  else if(!s.checkoutAt) btn = `<button class="btn sm out" onclick="checkFlow('${s.id}','checkout')">Check-out</button>`;
+  if(!s.checkinAt) btn = `<button class="btn sm ok" onclick="doCheck('${s.id}','checkin')">Check-in</button>`;
+  else if(!s.checkoutAt) btn = `<button class="btn sm out" onclick="doCheck('${s.id}','checkout')">Check-out</button>`;
   return `<div class="row">
     <div class="av ${st.k}" onclick="staffMenu('${s.id}')">${esc(initials(s.nome))}</div>
     <div class="who" onclick="staffMenu('${s.id}')">
       <div class="n">${esc(s.nome)}</div>
-      <div class="s"><span class="badge ${st.k}">${st.label}</span>${st.late?'<span class="badge warn" title="In ritardo">⏰</span>':''}${modeIc?modeIc+' ':''}${meta}</div>
+      <div class="s"><span class="badge ${st.k}">${st.label}</span>${st.late?'<span class="badge warn" title="In ritardo">⏰</span>':''}${meta}</div>
     </div>
     ${btn}
     <button class="icon-btn" onclick="staffMenu('${s.id}')">⋯</button>
@@ -561,16 +551,15 @@ async function copyDay(){
 /* ---- menu persona ---- */
 function staffMenu(id){
   const s = S.staff.find(x=>x.id===id); if(!s) return;
-  const geoLink = g => g ? ` · <a href="https://maps.google.com/?q=${encodeURIComponent(g.split(' ')[0])}" target="_blank">mappa</a>` : '';
   modal(`<h3>${esc(s.nome)}</h3>
     <div class="sub">${fmtDay(s.data)} · ${esc(s.inizio||'--')}–${esc(s.fine||'--')}${s.ruolo?' · '+esc(s.ruolo):''}</div>
     ${s.telefono?`<div class="detail"><b>Telefono</b><a href="tel:${esc(s.telefono.replace(/\s/g,''))}">${esc(s.telefono)}</a> · <a href="https://wa.me/${esc(waNum(s.telefono))}" target="_blank">WhatsApp</a></div>`:''}
-    <div class="detail"><b>Check-in</b>${s.checkinAt?`${hhmm(s.checkinAt)} · ${MODES[s.checkinMode]||''}${geoLink(s.checkinGeo)}`:'—'}</div>
-    <div class="detail"><b>Check-out</b>${s.checkoutAt?`${hhmm(s.checkoutAt)} · ${MODES[s.checkoutMode]||''}${geoLink(s.checkoutGeo)}`:'—'}</div>
+    <div class="detail"><b>Check-in</b>${s.checkinAt?hhmm(s.checkinAt):'—'}</div>
+    <div class="detail"><b>Check-out</b>${s.checkoutAt?hhmm(s.checkoutAt):'—'}</div>
     ${s.note?`<div class="detail"><b>Note</b>${esc(s.note)}</div>`:''}
     <div class="menu" style="margin-top:14px">
-      ${!s.checkinAt?`<button onclick="checkFlow('${id}','checkin')">✅ Check-in</button>`:''}
-      ${s.checkinAt&&!s.checkoutAt?`<button onclick="checkFlow('${id}','checkout')">🚪 Check-out</button>`:''}
+      ${!s.checkinAt?`<button onclick="doCheck('${id}','checkin')">✅ Check-in</button>`:''}
+      ${s.checkinAt&&!s.checkoutAt?`<button onclick="doCheck('${id}','checkout')">🚪 Check-out</button>`:''}
       <button onclick="editStaff('${id}')">✏️ Modifica dati / orario / note</button>
       ${s.checkoutAt?`<button onclick="undo('${id}','checkout')">↩︎ Annulla check-out</button>`:''}
       ${s.checkinAt?`<button onclick="undo('${id}','checkin')">↩︎ Annulla check-in</button>`:''}
@@ -612,41 +601,17 @@ async function removeStaff(id){
 }
 
 /* ---- check-in / check-out ---- */
-function checkFlow(id, what){
-  const s = S.staff.find(x=>x.id===id);
-  const lbl = what==='checkin' ? 'Check-in' : 'Check-out';
-  modal(`<h3>${lbl} · ${esc(s.nome)}</h3>
-    <div class="sub">${fmtDay(s.data)} · turno ${esc(s.inizio||'--')}–${esc(s.fine||'--')}</div>
-    <div class="choice">
-      <button onclick="doCheck('${id}','${what}','location')"><span class="ic">📍</span><div><b>Sono in location</b><span>Registra l'orario e la posizione GPS di questo telefono</span></div></button>
-      <button onclick="doCheck('${id}','${what}','remoto')"><span class="ic">🏠</span><div><b>Da remoto</b><span>Confermato a distanza (telefono, WhatsApp, foto…). Solo orario.</span></div></button>
-    </div>
-    <div class="mbtns"><button class="btn ghost" onclick="closeModal()">Annulla</button></div>`);
-}
-async function getGeo(){
-  showBusy('Rilevo la posizione…');
-  try{ return await getGeoRaw(); } finally{ hideBusy(); }
-}
-function getGeoRaw(){
-  return new Promise(res=>{
-    if(!navigator.geolocation) return res('');
-    navigator.geolocation.getCurrentPosition(
-      p=>res(`${p.coords.latitude.toFixed(5)},${p.coords.longitude.toFixed(5)} ±${Math.round(p.coords.accuracy)}m`),
-      ()=>res(''), {enableHighAccuracy:true, timeout:8000, maximumAge:60000});
-  });
-}
-async function doCheck(id, what, mode){
-  const sheet = $('.sheet'); if(sheet) sheet.innerHTML = `<div class="loading"><div class="spin"></div>${mode==='remoto'?'Registro…':'Rilevo la posizione…'}</div>`;
-  const geo = (mode==='remoto') ? '' : await getGeo();
+async function doCheck(id, what){
+  closeModal();
   try{
-    setData(await api(what, {id, mode, geo}));
-    closeModal(); render();
+    setData(await api(what, {id, mode:'admin', geo:''}));
+    renderEvent();
     const s = S.staff.find(x=>x.id===id);
-    toast(`${what==='checkin'?'✅ Check-in':'🚪 Check-out'} ${s?s.nome:''} ${hhmm(new Date().toISOString())}${mode!=='remoto' && !geo?' (posizione non disponibile)':''}`);
-  }catch(e){ closeModal(); toast(e.message, true); refresh(true); }
+    toast(`${what==='checkin'?'✅ Check-in':'🚪 Check-out'} ${s?s.nome:''} ${hhmm(new Date().toISOString())}`);
+  }catch(e){ toast(e.message, true); refresh(true); }
 }
 
-/* ---- condivisione, QR, export ---- */
+/* ---- condivisione, export ---- */
 const baseURL = () => location.origin + location.pathname;
 function shareEvent(){
   const url = baseURL()+'#/e/'+S.ev.id;
@@ -657,95 +622,17 @@ function shareEvent(){
     <a class="btn ok" href="https://wa.me/?text=${encodeURIComponent(txt)}" target="_blank">WhatsApp</a></div>
     <div class="mbtns" style="margin-top:8px"><button class="btn ghost" onclick="closeModal()">Chiudi</button></div>`);
 }
-function selfLinkModal(){
-  const url = baseURL()+'#/c/'+S.ev.id;
-  const txt = `Check-in staff – ${S.ev.titolo}\nQuando arrivi in location apri il link, cerca il tuo nome e tocca Check-in:\n${url}`;
-  modal(`<h3>📱 Self check-in dello staff</h3>
-    <div class="sub">Stampa o mostra il QR all'ingresso: lo staff cerca il proprio nome e fa check-in/out da solo, con la posizione GPS.</div>
-    <div class="qr" id="qrBox"></div>
-    <div class="link-box">${esc(url)}</div>
-    <div class="mbtns"><button class="btn ghost" onclick="copyTxt('${esc(url)}')">Copia</button>
-    <button class="btn ghost" onclick="printQR()">Stampa</button>
-    <a class="btn ok" href="https://wa.me/?text=${encodeURIComponent(txt)}" target="_blank">WhatsApp</a></div>
-    <div class="mbtns" style="margin-top:8px"><button class="btn ghost" onclick="closeModal()">Chiudi</button></div>`);
-  try{ new QRCode($('#qrBox'), {text:url, width:220, height:220, correctLevel:QRCode.CorrectLevel.M}); }catch(e){ $('#qrBox').textContent='QR non disponibile offline'; }
-}
-function printQR(){
-  const img = $('#qrBox img') || $('#qrBox canvas'); if(!img) return;
-  const src = img.tagName==='CANVAS' ? img.toDataURL() : img.src;
-  const w = window.open('', '_blank');
-  w.document.write(`<html><head><title>QR check-in</title></head><body style="font-family:Arial;text-align:center;padding:40px">
-    <h1 style="margin:0">Check-in staff</h1><h2 style="font-weight:400">${esc(S.ev.titolo)}</h2>
-    <img src="${src}" style="width:340px;height:340px;image-rendering:pixelated"><p style="font-size:20px">Inquadra il QR, cerca il tuo nome e tocca <b>Check-in</b></p>
-    <script>setTimeout(()=>print(),300)<\/script></body></html>`);
-  w.document.close();
-}
 function copyTxt(t){ navigator.clipboard?.writeText(t).then(()=>toast('Link copiato'), ()=>toast('Copia non riuscita', true)); }
 
 function exportCSV(){
-  const rows = [['Data','Inizio','Fine','Nome','Telefono','Ruolo','Check-in','Modalità check-in','Posizione check-in','Check-out','Modalità check-out','Ore','Note']];
+  const rows = [['Data','Inizio','Fine','Nome','Telefono','Ruolo','Check-in','Check-out','Ore','Note']];
   [...S.staff].sort((a,b)=>(a.data+a.inizio+a.nome).localeCompare(b.data+b.inizio+b.nome)).forEach(s=>{
     let ore=''; if(s.checkinAt&&s.checkoutAt){ const m=(new Date(s.checkoutAt)-new Date(s.checkinAt))/60000; ore=`${Math.floor(m/60)}:${pad(Math.round(m%60))}`; }
-    rows.push([fmtDay(s.data), s.inizio, s.fine, s.nome, s.telefono, s.ruolo, hhmm(s.checkinAt), (MODES[s.checkinMode]||'').replace(/^\S+\s/,''), s.checkinGeo, hhmm(s.checkoutAt), (MODES[s.checkoutMode]||'').replace(/^\S+\s/,''), ore, s.note]);
+    rows.push([fmtDay(s.data), s.inizio, s.fine, s.nome, s.telefono, s.ruolo, hhmm(s.checkinAt), hhmm(s.checkoutAt), ore, s.note]);
   });
   const csv = '﻿' + rows.map(r=>r.map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(';')).join('\r\n');
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
   a.download = `presenze-${S.ev.titolo.replace(/[^\w]+/g,'-').toLowerCase()}.csv`; a.click(); closeModal();
-}
-
-/* ================= SELF CHECK-IN (staff) ================= */
-async function openSelf(id){
-  S.view='self'; S.q='';
-  $('#app').innerHTML='<div class="loading"><div class="spin"></div>Caricamento…</div>';
-  try{ setData(await api('getEvent', {id})); }
-  catch(e){ $('#app').innerHTML = `<div class="empty"><div class="big">🔍</div>Evento non trovato.</div>`; S.ev=null; return; }
-  const days = daysBetween(S.ev.dal, S.ev.al);
-  S.day = days.includes(todayISO()) ? todayISO() : days[0];
-  renderSelf(); startPolling();
-}
-function renderSelf(){
-  const ev=S.ev, days=daysBetween(ev.dal, ev.al), t=todayISO();
-  const q = S.q.trim().toLowerCase();
-  const list = S.staff.filter(s=>s.data===S.day && (!q || s.nome.toLowerCase().includes(q))).sort((a,b)=>a.nome.localeCompare(b.nome));
-  $('#app').innerHTML = `
-    <div class="self-hero">
-      <div class="sub">Check-in staff</div>
-      <h1>${esc(ev.titolo)}</h1>
-      <div class="sub">${fmtDay(S.day)}${ev.luogo?' · 📍 '+esc(ev.luogo):''}</div>
-    </div>
-    ${!days.includes(t)?`<div class="days">${days.map(d=>`<div class="day ${d===S.day?'sel':''}" onclick="S.day='${d}';renderSelf()"><div class="d1">${GG[parseDay(d).getDay()]}</div><div class="d2">${parseDay(d).getDate()} ${MM[parseDay(d).getMonth()]}</div></div>`).join('')}</div>`:''}
-    <div class="toolbar"><input class="search" id="q" placeholder="🔍 Cerca il tuo nome…" value="${esc(S.q)}" oninput="S.q=this.value;renderSelf();const i=document.getElementById('q');i.focus();i.setSelectionRange(i.value.length,i.value.length)"></div>
-    ${!list.length?`<div class="empty">${q?'Nessun nome trovato. Avvisa il tuo referente.':'Nessuno staff previsto per questo giorno.'}</div>`:
-    `<div class="list" style="margin-top:10px">${list.map(s=>{ const st=statusOf(s);
-      return `<div class="row" onclick="selfAction('${s.id}')" style="cursor:pointer">
-        <div class="av ${st.k}">${esc(initials(s.nome))}</div>
-        <div class="who"><div class="n">${esc(s.nome)}</div><div class="s"><span class="badge ${st.k}">${st.k==='warn'?'Da registrare':st.label}</span>${esc(s.inizio||'')}${s.fine?'–'+esc(s.fine):''}</div></div>
-        <span style="color:var(--muted)">›</span></div>`; }).join('')}</div>`}`;
-}
-function selfAction(id){
-  const s = S.staff.find(x=>x.id===id);
-  const what = !s.checkinAt ? 'checkin' : !s.checkoutAt ? 'checkout' : null;
-  modal(`<div class="sub" style="margin:0">${fmtDay(s.data)} · turno ${esc(s.inizio||'--')}–${esc(s.fine||'--')}</div>
-    <div class="big-name">${esc(s.nome)}</div>
-    ${s.checkinAt?`<div class="detail"><b>Entrata</b>${hhmm(s.checkinAt)}</div>`:''}
-    ${s.checkoutAt?`<div class="detail"><b>Uscita</b>${hhmm(s.checkoutAt)}</div>`:''}
-    ${what?`<div class="sub" style="margin-top:10px">Verrà registrata l'ora attuale e la tua posizione. Se il telefono chiede il permesso per la posizione, tocca <b>Consenti</b>.</div>
-      <button class="btn ${what==='checkin'?'ok':'out'} block" style="padding:16px;font-size:17px" onclick="selfDo('${id}','${what}')">${what==='checkin'?'✅ Registra ENTRATA':'🚪 Registra USCITA'}</button>`
-      :`<div class="empty" style="padding:16px">Turno completato. Grazie! 👋</div>`}
-    <div class="mbtns"><button class="btn ghost" onclick="closeModal()">${what?'Non sono io':'Chiudi'}</button></div>`);
-}
-async function selfDo(id, what){
-  $('.sheet').innerHTML = `<div class="loading"><div class="spin"></div>Registro…</div>`;
-  const geo = await getGeo();
-  try{
-    setData(await api(what, {id, mode:'self', geo}));
-    const s = S.staff.find(x=>x.id===id);
-    renderSelf();
-    modal(`<div style="text-align:center;padding:10px 0"><div style="font-size:54px">${what==='checkin'?'✅':'👋'}</div>
-      <div class="big-name">${what==='checkin'?'Entrata registrata':'Uscita registrata'}</div>
-      <div class="sub">${esc(s.nome)} · ore ${hhmm(what==='checkin'?s.checkinAt:s.checkoutAt)}</div></div>
-      <button class="btn dark block" onclick="closeModal();S.q='';renderSelf()">Fatto</button>`);
-  }catch(e){ closeModal(); toast(e.message, true); refresh(true); }
 }
 
 /* ---------------- avvio ---------------- */

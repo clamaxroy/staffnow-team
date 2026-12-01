@@ -1,6 +1,6 @@
 # StaffNOW Team
 
-Dashboard interna With You Agency: mini eventi, staff per giorno e orario, check-in in location / da remoto / self check-in con QR. Nessun login: chi ha il link la usa.
+Dashboard interna With You Agency: mini eventi, staff per giorno e orario, check-in e check-out gestiti solo dall'admin che ha creato l'evento. Nessun login: chi ha il link la usa.
 
 ## Stato (1 dic 2026)
 - Google Sheet: "StaffNOW Team – dati" (agenziawithyou@gmail.com), script "StaffNOW Team API"
@@ -33,7 +33,6 @@ La propagazione richiede da pochi minuti a qualche ora. Gli altri sottodomini (s
 ## Link
 - Dashboard: `https://team.checkfast.it`
 - Evento: `https://team.checkfast.it/#/e/<id>` (pulsante 💬 Condividi)
-- Self check-in staff: `https://team.checkfast.it/#/c/<id>` (pulsante 📱 QR)
 
 ## Note
 - Senza `API_URL` l'app gira in modalità prova (dati solo nel browser).
