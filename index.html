@@ -405,7 +405,7 @@ function rowHTML(s){
   const st = statusOf(s);
   const meta = [s.ruolo, s.telefono].filter(Boolean).map(esc).join(' · ');
   let btn = '';
-  if(!s.checkinAt) btn = `<button class="btn sm ok" onclick="doCheck('${s.id}','checkin')">Check-in</button>`;
+  if(!s.checkinAt) btn = `<button class="btn sm ok" onclick="checkinAsk('${s.id}')">Check-in</button>`;
   else if(!s.checkoutAt) btn = `<button class="btn sm out" onclick="doCheck('${s.id}','checkout')">Check-out</button>`;
   return `<div class="row">
     <div class="av ${st.k}" onclick="staffMenu('${s.id}')">${esc(initials(s.nome))}</div>
@@ -558,7 +558,7 @@ function staffMenu(id){
     <div class="detail"><b>Check-out</b>${s.checkoutAt?hhmm(s.checkoutAt):'—'}</div>
     ${s.note?`<div class="detail"><b>Note</b>${esc(s.note)}</div>`:''}
     <div class="menu" style="margin-top:14px">
-      ${!s.checkinAt?`<button onclick="doCheck('${id}','checkin')">✅ Check-in</button>`:''}
+      ${!s.checkinAt?`<button onclick="checkinAsk('${id}')">✅ Check-in</button>`:''}
       ${s.checkinAt&&!s.checkoutAt?`<button onclick="doCheck('${id}','checkout')">🚪 Check-out</button>`:''}
       <button onclick="editStaff('${id}')">✏️ Modifica dati / orario / note</button>
       ${s.checkoutAt?`<button onclick="undo('${id}','checkout')">↩︎ Annulla check-out</button>`:''}
@@ -601,6 +601,36 @@ async function removeStaff(id){
 }
 
 /* ---- check-in / check-out ---- */
+function checkinAsk(id){
+  const s = S.staff.find(x=>x.id===id); if(!s) return;
+  const now = new Date(); const nowT = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
+  const defT = s.data===todayISO() ? nowT : (s.inizio || nowT);
+  modal(`<h3>Check-in · ${esc(s.nome)}</h3>
+    <div class="sub">${fmtDay(s.data)} · turno ${esc(s.inizio||'--')}–${esc(s.fine||'--')}</div>
+    <div class="choice" id="ciChoice">
+      ${s.inizio?`<button onclick="checkinAt('${id}','${esc(s.inizio)}')"><span class="ic">✅</span><div><b>In orario?</b><span>Registra l'orario da programma: ${esc(s.inizio)}</span></div></button>`:''}
+      <button onclick="document.getElementById('ciOther').classList.remove('hidden');document.getElementById('ciTime').focus()"><span class="ic">🕘</span><div><b>Altro orario?</b><span>Scegli tu l'ora di arrivo</span></div></button>
+    </div>
+    <div id="ciOther" class="${s.inizio?'hidden':''}">
+      <label>Ora di arrivo</label>
+      <input class="in" type="time" id="ciTime" value="${defT}">
+    </div>
+    <div class="mbtns"><button class="btn ghost" onclick="closeModal()">Annulla</button>
+      <button class="btn ok ${s.inizio?'hidden':''}" id="ciOk" onclick="checkinAt('${id}', document.getElementById('ciTime').value)">Registra check-in</button></div>`);
+  if(s.inizio){ const b=document.querySelector('#ciChoice button:last-child'); b.addEventListener('click', ()=>document.getElementById('ciOk').classList.remove('hidden')); }
+}
+async function checkinAt(id, t){
+  const s = S.staff.find(x=>x.id===id); if(!s) return;
+  if(!/^\d{1,2}:\d{2}$/.test(t||'')) return toast('Scegli un orario', true);
+  const [y,m,d] = s.data.split('-').map(Number), [h,mi] = t.split(':').map(Number);
+  const iso = new Date(y, m-1, d, h, mi).toISOString();
+  closeModal();
+  try{
+    setData(await api('updateStaff', {id, patch:{checkinAt:iso, checkinMode:'admin', checkinGeo:''}}));
+    renderEvent();
+    toast(`✅ Check-in ${s.nome} ${t}`);
+  }catch(e){ toast(e.message, true); refresh(true); }
+}
 async function doCheck(id, what){
   closeModal();
   try{
