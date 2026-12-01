@@ -408,7 +408,8 @@ function rowHTML(s){
 }
 
 /* ---------------- modali ---------------- */
-function modal(html){ $('#modalRoot').innerHTML = `<div class="ov" onclick="if(event.target===this)closeModal()"><div class="sheet">${html}</div></div>`; }
+// Le schede si chiudono SOLO con i loro pulsanti (Annulla / Chiudi / Salva…): il clic fuori non fa nulla, così non si perdono i dati inseriti.
+function modal(html){ $('#modalRoot').innerHTML = `<div class="ov"><div class="sheet">${html}</div></div>`; }
 function closeModal(){ $('#modalRoot').innerHTML=''; }
 
 function eventForm(ev){
@@ -625,7 +626,8 @@ function shareEvent(){
   modal(`<h3>Condividi con i colleghi</h3><div class="sub">Chi ha il link può vedere e modificare l'evento.</div>
     <div class="link-box">${esc(url)}</div>
     <div class="mbtns"><button class="btn ghost" onclick="copyTxt('${esc(url)}')">Copia link</button>
-    <a class="btn ok" href="https://wa.me/?text=${encodeURIComponent(txt)}" target="_blank">WhatsApp</a></div>`);
+    <a class="btn ok" href="https://wa.me/?text=${encodeURIComponent(txt)}" target="_blank">WhatsApp</a></div>
+    <div class="mbtns" style="margin-top:8px"><button class="btn ghost" onclick="closeModal()">Chiudi</button></div>`);
 }
 function selfLinkModal(){
   const url = baseURL()+'#/c/'+S.ev.id;
@@ -636,7 +638,8 @@ function selfLinkModal(){
     <div class="link-box">${esc(url)}</div>
     <div class="mbtns"><button class="btn ghost" onclick="copyTxt('${esc(url)}')">Copia</button>
     <button class="btn ghost" onclick="printQR()">Stampa</button>
-    <a class="btn ok" href="https://wa.me/?text=${encodeURIComponent(txt)}" target="_blank">WhatsApp</a></div>`);
+    <a class="btn ok" href="https://wa.me/?text=${encodeURIComponent(txt)}" target="_blank">WhatsApp</a></div>
+    <div class="mbtns" style="margin-top:8px"><button class="btn ghost" onclick="closeModal()">Chiudi</button></div>`);
   try{ new QRCode($('#qrBox'), {text:url, width:220, height:220, correctLevel:QRCode.CorrectLevel.M}); }catch(e){ $('#qrBox').textContent='QR non disponibile offline'; }
 }
 function printQR(){
