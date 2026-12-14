@@ -145,9 +145,9 @@ textarea.in{min-height:130px;resize:vertical}
 .detail b{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;display:inline-block;width:92px}
 
 
-.busy-ov{position:fixed;inset:0;z-index:90;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;animation:fade .12s}
-.busy-box{background:#0f172a;color:#fff;border-radius:18px;padding:22px 26px;display:flex;flex-direction:column;align-items:center;gap:12px;font-weight:600;font-size:14px;box-shadow:0 10px 30px rgba(0,0,0,.35);min-width:170px}
-.busy-box .spin{width:44px;height:44px;border-width:4px;border-color:rgba(255,255,255,.25);border-top-color:var(--accent);margin:0}
+.soft{padding:28px 0;text-align:center;color:var(--muted);font-size:14px}
+.skel{background:linear-gradient(90deg,#eef0f4 0%,#f8f9fb 50%,#eef0f4 100%);background-size:200% 100%;animation:sk 1.2s infinite linear;border-radius:12px}
+@keyframes sk{to{background-position:-200% 0}}
 .toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-weight:600;font-size:14px;z-index:80;box-shadow:0 8px 24px rgba(0,0,0,.25);max-width:90vw;text-align:center;animation:up .2s}
 .toast.err{background:var(--danger)}
 .loading{padding:60px 0;text-align:center;color:var(--muted)}
@@ -165,7 +165,6 @@ textarea.in{min-height:130px;resize:vertical}
 <main id="app"><div class="loading"><div class="spin"></div>Caricamento…</div></main>
 <footer class="foot">Staff<b>NOW</b> by With You Agency</footer>
 <div id="modalRoot"></div>
-<div id="busy" class="busy-ov hidden"><div class="busy-box"><div class="spin"></div><span id="busyTxt">Caricamento…</span></div></div>
 
 <script>
 /* ============================================================
@@ -204,11 +203,6 @@ function toast(msg, err){
   const t=document.createElement('div'); t.className='toast'+(err?' err':''); t.textContent=msg;
   document.body.appendChild(t); setTimeout(()=>t.remove(), 2600);
 }
-let busyN = 0;
-function showBusy(txt){ busyN++; $('#busyTxt').textContent = txt || 'Caricamento…'; $('#busy').classList.remove('hidden'); }
-function hideBusy(){ busyN = Math.max(0, busyN-1); if(!busyN) $('#busy').classList.add('hidden'); }
-const BUSY_TXT = { listEvents:'Carico gli eventi…', getEvent:'Carico l\'evento…', saveEvent:'Salvo l\'evento…', deleteEvent:'Elimino l\'evento…',
-  addStaff:'Aggiungo lo staff…', updateStaff:'Salvo…', deleteStaff:'Rimuovo…', checkin:'Registro il check-in…', checkout:'Registro il check-out…' };
 function sync(state, txt){
   $('#dot').className = 'dot' + (state==='busy'?' busy':state==='err'?' err':'');
   $('#syncTxt').textContent = txt || (state==='busy'?'salvataggio…':state==='err'?'errore':'aggiornato '+hhmm(new Date().toISOString()));
@@ -248,25 +242,45 @@ function summary(e, staff, today){
   return {...e, totStaff:staff.length, oggiTot:td.length, oggiIn:td.filter(s=>s.checkinAt).length};
 }
 
-/* ---------------- API ---------------- */
-async function api(action, data={}, opt={}){
-  const write = !['listEvents','getEvent'].includes(action);
-  if(write) sync('busy');
-  if(!opt.silent) showBusy(BUSY_TXT[action]);
-  try{
-    let res;
-    if(!API_URL) res = await Local.call(action, data);
-    else{
-      const r = await fetch(API_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify({action, ...data})});
-      const j = await r.json(); if(!j.ok) throw new Error(j.error || 'Errore del server'); res = j.data;
-    }
-    sync('ok'); return res;
-  }catch(e){ sync('err'); throw e; }
-  finally{ if(!opt.silent) hideBusy(); }
+/* ---------------- API (tutto in background) ----------------
+   Le modifiche vengono applicate SUBITO sullo schermo e inviate al server in coda (una alla volta, in ordine).
+   Le letture aspettano che la coda sia vuota, così non sovrascrivono modifiche non ancora salvate. */
+async function rawApi(action, data={}){
+  if(!API_URL) return Local.call(action, data);
+  const r = await fetch(API_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify({action, ...data})});
+  const j = await r.json(); if(!j.ok) throw new Error(j.error || 'Errore del server'); return j.data;
+}
+let writeChain = Promise.resolve(), pending = 0;
+function bg(action, data, onOk){
+  pending++; sync('busy');
+  writeChain = writeChain.then(()=>rawApi(action, data)).then(res=>{
+    pending--; if(onOk) try{ onOk(res); }catch(e){}
+    if(!pending) sync('ok');
+  }, e=>{
+    pending--; sync('err');
+    toast('⚠️ Non salvato: ' + e.message + '. Ricarico i dati.', true);
+    if(!pending){ if(S.view==='event') refresh(true); else if(S.view==='home') loadList(); }
+  });
+}
+async function readApi(action, data){ await writeChain; const r = await rawApi(action, data); if(!pending) sync('ok'); return r; }
+// risposta del server dopo una modifica: la applico solo se non ci sono altre modifiche in coda
+function applyServer(d){ if(pending || !d || !d.event) return; if(S.ev && S.ev.id===d.event.id){ setData(d); render(); } else cacheEvent(d); }
+
+/* ---------------- memoria locale (apertura istantanea) ---------------- */
+function cGet(k){ try{ return JSON.parse(localStorage.getItem('snt_c_'+k)); }catch(e){ return null; } }
+function cSet(k,v){ try{ localStorage.setItem('snt_c_'+k, JSON.stringify(v)); }catch(e){} }
+function cDel(k){ try{ localStorage.removeItem('snt_c_'+k); }catch(e){} }
+function cacheEvent(d){
+  if(!d || !d.event || !d.event.id) return;
+  cSet('ev_'+d.event.id, d);
+  const sum = summary(d.event, d.staff||[], todayISO());
+  const i = S.events.findIndex(e=>e.id===d.event.id);
+  if(i<0) S.events.push(sum); else S.events[i] = sum;
+  cSet('list', S.events);
 }
 
 /* ---------------- stato e routing ---------------- */
-const S = { view:'', events:[], ev:null, staff:[], day:null, q:'', filter:'all', timer:null };
+const S = { view:'', events:cGet('list')||[], ev:null, staff:[], loaded:false, day:null, q:'', filter:'all', timer:null };
 
 function route(){
   clearInterval(S.timer); closeModal();
@@ -276,25 +290,62 @@ function route(){
   else openHome();
 }
 window.addEventListener('hashchange', route);
-document.addEventListener('visibilitychange', ()=>{ if(!document.hidden && S.ev && S.view==='event') refresh(true); });
+document.addEventListener('visibilitychange', ()=>{ if(document.hidden) return; if(S.view==='event' && S.ev) refresh(true); else if(S.view==='home') loadList(); });
 
-function startPolling(){ clearInterval(S.timer); S.timer = setInterval(()=>{ if(!document.hidden && !$('#modalRoot').children.length) refresh(true); }, REFRESH_MS); }
+function startPolling(){ clearInterval(S.timer); S.timer = setInterval(()=>{ if(!document.hidden && !$('#modalRoot').children.length && !pending) refresh(true); }, REFRESH_MS); }
 async function refresh(silent){
-  if(!S.ev) return;
-  try{ setData(await api('getEvent', {id:S.ev.id}, {silent})); render(); }
-  catch(e){ if(!silent) toast(e.message, true); }
+  if(!S.ev) return; const id = S.ev.id;
+  try{
+    const d = await readApi('getEvent', {id});
+    if(pending || S.view!=='event' || !S.ev || S.ev.id!==id) { cacheEvent(d); return; }
+    setData(d); render();
+  }catch(e){
+    if(S.view==='event' && S.ev && S.ev.id===id && !S.loaded){
+      $('#app').innerHTML = `<div class="empty"><div class="big">🔍</div>${esc(e.message)}<br><br><a class="btn dark" href="#/">Torna agli eventi</a></div>`;
+    } else if(!silent) toast(e.message, true);
+  }
 }
-function setData(d){ S.ev = d.event; S.staff = d.staff || []; }
+function setData(d){
+  S.ev = d.event; S.staff = d.staff || []; S.loaded = true;
+  const days = daysBetween(S.ev.dal, S.ev.al);
+  if(!S.day || !days.includes(S.day)) S.day = days.includes(todayISO()) ? todayISO() : days[0];
+  cacheEvent({event:S.ev, staff:S.staff});
+}
+function saveLocal(){ cacheEvent({event:S.ev, staff:S.staff}); }
 function render(){ if(S.view==='event') renderEvent(); }
 
 /* ================= HOME ================= */
-async function openHome(){
-  S.view='home'; S.ev=null;
-  const app=$('#app');
-  app.innerHTML = '<div class="loading"><div class="spin"></div>Carico gli eventi…</div>';
-  try{ S.events = await api('listEvents', {today:todayISO()}); }
-  catch(e){ app.innerHTML = `<div class="empty"><div class="big">⚠️</div>${esc(e.message)}<br><br><button class="btn dark" onclick="route()">Riprova</button></div>`; return; }
-  renderHome();
+function openHome(){
+  S.view='home'; S.ev=null; S.loaded=false;
+  if(S.events.length || cGet('list')) renderHome();
+  else $('#app').innerHTML = `<h1>Eventi</h1><div class="sub">Crea un evento, inserisci lo staff per giorno e orario e fai il check-in.</div>
+    <div class="skel" style="height:78px;margin-top:22px"></div><div class="skel" style="height:78px;margin-top:10px"></div>
+    <button class="btn primary fab" onclick="eventForm()">+ Nuovo evento</button>`;
+  loadList();
+}
+async function loadList(){
+  try{
+    const list = await readApi('listEvents', {today:todayISO()});
+    if(pending) return;
+    S.events = list; cSet('list', list);
+    if(S.view==='home' && !$('#modalRoot').children.length) renderHome();
+    prefetch(list);
+  }catch(e){
+    if(S.view==='home' && !S.events.length) $('#app').innerHTML = `<div class="empty"><div class="big">⚠️</div>${esc(e.message)}<br><br><button class="btn dark" onclick="route()">Riprova</button></div>`;
+    else toast('Connessione lenta o assente: mostro gli ultimi dati salvati', true);
+  }
+}
+// scarica in background gli eventi in corso e i prossimi, così si aprono all'istante
+let prefetching = false;
+async function prefetch(list){
+  if(prefetching) return; prefetching = true;
+  const t = todayISO();
+  const ids = list.filter(e=>(e.al||e.dal) >= t).sort((a,b)=>a.dal.localeCompare(b.dal)).slice(0,8).map(e=>e.id);
+  for(const id of ids){
+    if(S.view!=='home') break;
+    try{ const d = await readApi('getEvent', {id}); if(!pending) cSet('ev_'+id, d); }catch(e){}
+  }
+  prefetching = false;
 }
 function renderHome(){
   const t = todayISO();
@@ -323,14 +374,24 @@ function renderHome(){
 }
 
 /* ================= EVENTO ================= */
-async function openEvent(id){
+function openEvent(id){
   S.view='event'; S.q=''; S.filter='all';
-  if(!S.ev || S.ev.id!==id){ S.ev={id}; S.day=null; $('#app').innerHTML='<div class="loading"><div class="spin"></div>Apro l\'evento…</div>'; }
-  try{ setData(await api('getEvent', {id})); }
-  catch(e){ $('#app').innerHTML = `<div class="empty"><div class="big">🔍</div>${esc(e.message)}<br><br><a class="btn dark" href="#/">Torna agli eventi</a></div>`; S.ev=null; return; }
-  const days = daysBetween(S.ev.dal, S.ev.al);
-  if(!S.day || !days.includes(S.day)) S.day = days.includes(todayISO()) ? todayISO() : days[0];
-  renderEvent(); startPolling();
+  if(S.ev && S.ev.id===id && S.loaded){ /* già in memoria: niente da fare */ }
+  else{
+    const c = cGet('ev_'+id);
+    if(c && c.event){ S.day=null; setData(c); }
+    else{
+      const fromList = S.events.find(e=>e.id===id);
+      S.day=null; S.staff=[]; S.loaded=false;
+      S.ev = fromList ? {...fromList} : {id};
+      if(fromList){ const days=daysBetween(S.ev.dal,S.ev.al); S.day = days.includes(todayISO())?todayISO():days[0]; }
+    }
+  }
+  if(S.ev.titolo) renderEvent();
+  else $('#app').innerHTML = `<div class="skel" style="height:34px;width:60%"></div><div class="skel" style="height:16px;width:40%;margin-top:10px"></div>
+    <div class="skel" style="height:64px;margin-top:22px"></div><div class="skel" style="height:180px;margin-top:14px"></div>`;
+  startPolling();
+  refresh(true);
 }
 
 function statusOf(s){
@@ -393,7 +454,8 @@ function renderEvent(){
     <div class="seg">
       ${[['all','Tutti'],['todo','Da fare'],['in','In servizio'],['out','Usciti']].map(([k,l])=>`<button class="${S.filter===k?'on':''}" onclick="S.filter='${k}';renderEvent()">${l}</button>`).join('')}
     </div>`:''}
-    ${!dayStaff.length?`<div class="empty"><div class="big">👥</div>Nessuno staff per ${fmtDay(S.day)}.<br>Tocca <b>+ Staff</b> per aggiungere i nomi.</div>`:''}
+    ${!S.loaded?`<div class="skel" style="height:62px;margin-top:14px"></div><div class="skel" style="height:62px;margin-top:8px"></div><div class="soft">Aggiorno lo staff…</div>`:''}
+    ${S.loaded && !dayStaff.length?`<div class="empty"><div class="big">👥</div>Nessuno staff per ${fmtDay(S.day)}.<br>Tocca <b>+ Staff</b> per aggiungere i nomi.</div>`:''}
     ${dayStaff.length && !list.length?`<div class="empty">Nessun risultato.</div>`:''}
     ${keys.map(k=>{ const [a,b]=k.split('|'); const g=groups[k].sort((x,y)=>x.nome.localeCompare(y.nome));
       return `<div class="shift"><div class="shift-h">🕘 ${esc(a)}${b?'–'+esc(b):''} <span class="cnt">${g.filter(s=>s.checkinAt).length}/${g.length}</span></div>
@@ -453,12 +515,16 @@ async function saveEvent(id){
   if(!ev.dal) return toast('Inserisci la data di inizio', true);
   if(ev.al < ev.dal) return toast('La data di fine è prima di quella di inizio', true);
   if(daysBetween(ev.dal, ev.al).length > 90) return toast('Massimo 90 giorni per evento', true);
-  $('#f_ok').disabled = true;
-  try{
-    const d = await api('saveEvent', {event:ev}); closeModal();
-    if(id){ setData(d); const days=daysBetween(S.ev.dal,S.ev.al); if(!days.includes(S.day)) S.day=days[0]; renderEvent(); toast('Evento aggiornato'); }
-    else { S.ev = null; location.hash = '#/e/'+ev.id; toast('Evento creato'); }
-  }catch(e){ toast(e.message, true); $('#f_ok').disabled=false; }
+  closeModal();
+  if(id){
+    S.ev = {...S.ev, ...ev}; const days=daysBetween(S.ev.dal,S.ev.al); if(!days.includes(S.day)) S.day=days[0];
+    saveLocal(); renderEvent(); toast('Evento aggiornato');
+  } else {
+    ev.creato = new Date().toISOString();
+    S.ev = ev; S.staff = []; S.loaded = true; S.day = null; setData({event:ev, staff:[]});
+    location.hash = '#/e/'+ev.id; toast('Evento creato');
+  }
+  bg('saveEvent', {event:ev}, applyServer);
 }
 
 function eventMenu(){
@@ -473,8 +539,10 @@ function eventMenu(){
 }
 async function deleteEvent(){
   if(!confirm(`Eliminare "${S.ev.titolo}" con tutto lo staff e i check-in? Non si può annullare.`)) return;
-  try{ await api('deleteEvent', {id:S.ev.id}); closeModal(); S.ev=null; location.hash='#/'; toast('Evento eliminato'); }
-  catch(e){ toast(e.message, true); }
+  const id = S.ev.id;
+  S.events = S.events.filter(e=>e.id!==id); cSet('list', S.events); cDel('ev_'+id);
+  closeModal(); S.ev=null; location.hash='#/'; toast('Evento eliminato');
+  bg('deleteEvent', {id});
 }
 
 /* ---- aggiunta staff ---- */
@@ -518,9 +586,9 @@ async function addStaff(){
   const days = d==='*' ? daysBetween(S.ev.dal, S.ev.al) : [d];
   const items = [];
   days.forEach(day => names.forEach(n => items.push({id:uid(), eventId:S.ev.id, data:day, inizio, fine, nome:n.nome, telefono:n.telefono, ruolo, note:''})));
-  $('#s_ok').disabled=true;
-  try{ setData(await api('addStaff', {eventId:S.ev.id, items})); if(d!=='*') S.day=d; closeModal(); renderEvent(); toast(`${items.length} ${items.length===1?'turno aggiunto':'turni aggiunti'}`); }
-  catch(e){ toast(e.message, true); $('#s_ok').disabled=false; }
+  S.staff.push(...items.map(x=>({...x}))); if(d!=='*') S.day=d;
+  saveLocal(); closeModal(); renderEvent(); toast(`${items.length} ${items.length===1?'turno aggiunto':'turni aggiunti'}`);
+  bg('addStaff', {eventId:S.ev.id, items}, applyServer);
 }
 
 function copyDayModal(){
@@ -543,9 +611,9 @@ async function copyDay(){
     if(!dup) items.push({id:uid(), eventId:S.ev.id, data:d, inizio:s.inizio, fine:s.fine, nome:s.nome, telefono:s.telefono||'', ruolo:s.ruolo||'', note:''});
   }));
   if(!items.length){ closeModal(); return toast('Niente da copiare: sono già tutti presenti'); }
-  $('#c_ok').disabled=true;
-  try{ setData(await api('addStaff', {eventId:S.ev.id, items})); closeModal(); renderEvent(); toast(`${items.length} turni copiati`); }
-  catch(e){ toast(e.message, true); $('#c_ok').disabled=false; }
+  S.staff.push(...items.map(x=>({...x})));
+  saveLocal(); closeModal(); renderEvent(); toast(`${items.length} turni copiati`);
+  bg('addStaff', {eventId:S.ev.id, items}, applyServer);
 }
 
 /* ---- menu persona ---- */
@@ -584,20 +652,19 @@ function editStaff(id){
 async function saveStaff(id){
   const patch = {nome:$('#e_n').value.trim(), telefono:$('#e_t').value.trim(), ruolo:$('#e_r').value.trim(), data:$('#e_d').value, inizio:$('#e_i').value, fine:$('#e_f').value, note:$('#e_o').value.trim()};
   if(!patch.nome) return toast('Il nome è obbligatorio', true);
-  $('#e_ok').disabled=true;
-  try{ setData(await api('updateStaff', {id, patch})); closeModal(); renderEvent(); toast('Salvato'); }
-  catch(e){ toast(e.message, true); $('#e_ok').disabled=false; }
+  localPatch(id, patch); closeModal(); renderEvent(); toast('Salvato');
+  bg('updateStaff', {id, patch}, applyServer);
 }
 async function undo(id, what){
   const patch = what==='checkin' ? {checkinAt:'',checkinMode:'',checkinGeo:'',checkoutAt:'',checkoutMode:'',checkoutGeo:''} : {checkoutAt:'',checkoutMode:'',checkoutGeo:''};
-  try{ setData(await api('updateStaff', {id, patch})); closeModal(); render(); toast(what==='checkin'?'Check-in annullato':'Check-out annullato'); }
-  catch(e){ toast(e.message, true); }
+  localPatch(id, patch); closeModal(); render(); toast(what==='checkin'?'Check-in annullato':'Check-out annullato');
+  bg('updateStaff', {id, patch}, applyServer);
 }
 async function removeStaff(id){
   const s = S.staff.find(x=>x.id===id);
   if(!confirm(`Rimuovere ${s.nome} dal turno del ${fmtDay(s.data)}?`)) return;
-  try{ setData(await api('deleteStaff', {id})); closeModal(); renderEvent(); toast('Rimosso'); }
-  catch(e){ toast(e.message, true); }
+  S.staff = S.staff.filter(x=>x.id!==id); saveLocal(); closeModal(); renderEvent(); toast('Rimosso');
+  bg('deleteStaff', {id}, applyServer);
 }
 
 /* ---- check-in / check-out ---- */
@@ -624,22 +691,19 @@ async function checkinAt(id, t){
   if(!/^\d{1,2}:\d{2}$/.test(t||'')) return toast('Scegli un orario', true);
   const [y,m,d] = s.data.split('-').map(Number), [h,mi] = t.split(':').map(Number);
   const iso = new Date(y, m-1, d, h, mi).toISOString();
-  closeModal();
-  try{
-    setData(await api('updateStaff', {id, patch:{checkinAt:iso, checkinMode:'admin', checkinGeo:''}}));
-    renderEvent();
-    toast(`✅ Check-in ${s.nome} ${t}`);
-  }catch(e){ toast(e.message, true); refresh(true); }
+  const patch = {checkinAt:iso, checkinMode:'admin', checkinGeo:''};
+  localPatch(id, patch); closeModal(); renderEvent(); toast(`✅ Check-in ${s.nome} ${t}`);
+  bg('updateStaff', {id, patch}, applyServer);
 }
-async function doCheck(id, what){
-  closeModal();
-  try{
-    setData(await api(what, {id, mode:'admin', geo:''}));
-    renderEvent();
-    const s = S.staff.find(x=>x.id===id);
-    toast(`${what==='checkin'?'✅ Check-in':'🚪 Check-out'} ${s?s.nome:''} ${hhmm(new Date().toISOString())}`);
-  }catch(e){ toast(e.message, true); refresh(true); }
+function doCheck(id, what){
+  const s = S.staff.find(x=>x.id===id); if(!s) return;
+  const now = new Date().toISOString();
+  const patch = what==='checkin' ? {checkinAt:now, checkinMode:'admin', checkinGeo:''} : {checkoutAt:now, checkoutMode:'admin', checkoutGeo:''};
+  localPatch(id, patch); closeModal(); renderEvent();
+  toast(`${what==='checkin'?'✅ Check-in':'🚪 Check-out'} ${s.nome} ${hhmm(now)}`);
+  bg('updateStaff', {id, patch}, applyServer);
 }
+function localPatch(id, patch){ const s = S.staff.find(x=>x.id===id); if(s) Object.assign(s, patch); saveLocal(); }
 
 /* ---- condivisione, export ---- */
 const baseURL = () => location.origin + location.pathname;
